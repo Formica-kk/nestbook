@@ -1,0 +1,1626 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-title" content="Nestbook">
+<meta name="robots" content="noindex">
+<title>Nestbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap">
+<style>
+/* Layout: litantenna-ui-style workbench — left menu on desktop, bottom tab bar under 700px, rules instead of cards, square corners, details in a drawer over the list. */
+:root{
+  /* colour roles */
+  --ink:#1f2421; --muted:#59615b; --line:#dde1dd; --control-line:#9da59f;
+  --surface:#ffffff; --page:#ffffff; --pale:#f3f5f3; --selected:#f7efe3;
+  --accent:#8c4d0a; --accent-ink:#ffffff;
+  --warning:#704610; --warning-bg:#fff7ec; --warning-line:#dcc398;
+  --attention:#a1401c; --danger:#8f1d1d; --danger-bg:#fdeeee; --danger-line:#e5a9a9; --ok:#2f7d5b;
+  /* type: six sizes */
+  --text-xs:12px; --text-sm:13px; --text-md:14px; --text-lg:16px; --text-xl:18px; --text-2xl:24px; --line-height:1.65;
+  --font:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP","Yu Gothic UI","Meiryo",system-ui,sans-serif;
+  /* control heights */
+  --h-field:40px; --h-tool:32px; --h-row:30px;
+  --sidebar:226px; --topbar:52px; --tabbar:56px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --ink:#e5e8e5; --muted:#a4aca6; --line:#323833; --control-line:#5e6760;
+  --surface:#1a1e1b; --page:#141715; --pale:#222824; --selected:#33291c;
+  --accent:#e2a052; --accent-ink:#1a1206;
+  --warning:#f2cf90; --warning-bg:#352c20; --warning-line:#97784a;
+  --attention:#f0a47c; --danger:#ffb1aa; --danger-bg:#3a2224; --danger-line:#8a4a4a; --ok:#7fd1a8;
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --ink:#e5e8e5; --muted:#a4aca6; --line:#323833; --control-line:#5e6760;
+  --surface:#1a1e1b; --page:#141715; --pale:#222824; --selected:#33291c;
+  --accent:#e2a052; --accent-ink:#1a1206;
+  --warning:#f2cf90; --warning-bg:#352c20; --warning-line:#97784a;
+  --attention:#f0a47c; --danger:#ffb1aa; --danger-bg:#3a2224; --danger-line:#8a4a4a; --ok:#7fd1a8;
+  color-scheme:dark;
+}
+
+/* ---------- base ---------- */
+*,*::before,*::after{box-sizing:border-box;border-radius:0!important}
+html{-webkit-text-size-adjust:100%;padding-top:env(safe-area-inset-top,0px);color-scheme:light}
+@media (prefers-color-scheme: dark){html{color-scheme:dark}}
+[hidden]{display:none!important}
+body{margin:0;background:var(--page);color:var(--ink);font:var(--text-md)/var(--line-height) var(--font);font-variant-numeric:tabular-nums}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:50;background:var(--surface)}
+input,select,textarea,button{font:inherit;color:inherit}
+button{cursor:pointer}
+h1{font-size:var(--text-2xl);font-weight:700;line-height:1.4;margin:0}
+h2{font-size:var(--text-xl);font-weight:700;line-height:1.5;margin:0 0 12px}
+h3{font-size:var(--text-lg);font-weight:700;line-height:1.5;margin:0}
+p{margin:0 0 12px}
+.micro{font-size:var(--text-sm);color:var(--muted);margin:6px 0 0}
+.visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ---------- shell ---------- */
+.app-shell{display:flex;min-height:100%}
+.sidebar{width:var(--sidebar);flex:none;padding:20px 12px 12px max(12px,env(safe-area-inset-left,0px));background:var(--pale);border-right:1px solid var(--line);height:100vh;height:100dvh;position:sticky;top:0;display:flex;flex-direction:column}
+.brand{padding:0 8px;margin-bottom:22px;font-weight:700;font-size:var(--text-lg);display:flex;align-items:center;gap:8px}
+.brand svg{width:20px;height:20px}
+.sidebar-scroll{flex:1;min-height:0;overflow-y:auto}
+.nav-item{display:flex;align-items:center;gap:10px;width:100%;min-height:37px;padding:8px 10px;margin-bottom:2px;border:0;background:none;color:var(--ink);font-size:var(--text-md);text-align:left}
+.nav-item svg{width:18px;height:18px;flex:none;color:var(--muted)}
+.nav-item:hover{background:var(--line)}
+.nav-item[aria-current=page]{background:var(--selected);color:var(--accent);font-weight:700}
+.nav-item[aria-current=page] svg{color:var(--accent)}
+.nav-count{margin-left:auto;min-width:23px;padding:0 5px;text-align:center;font-size:var(--text-xs);background:var(--line);color:var(--muted);font-weight:400}
+.main-area{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;min-height:var(--topbar);padding:8px max(32px,env(safe-area-inset-right,0px)) 8px 32px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);font-size:var(--text-sm);background:var(--surface)}
+.topbar .spacer{flex:1}
+.topbrand{display:none;font-weight:700;font-size:var(--text-lg)}
+.sync{color:var(--muted);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.sync::before{content:"";width:7px;height:7px;background:var(--control-line)}
+.sync.cloud::before{background:var(--ok)}
+.sync.warn{color:var(--warning)} .sync.warn::before{background:var(--warning)}
+main{padding:28px max(32px,env(safe-area-inset-right,0px)) 96px 32px;max-width:1100px;width:100%}
+
+/* add button: fixed lower right, square */
+.add-button{position:fixed;z-index:30;right:max(20px,env(safe-area-inset-right,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px));display:inline-flex;align-items:center;gap:6px;min-height:var(--h-field);padding:0 16px 0 12px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font-weight:700;box-shadow:0 6px 18px #1820302e}
+.add-button svg{width:18px;height:18px}
+
+/* ---------- page heading ---------- */
+.back-link{display:inline-block;margin:0 0 10px;padding:0;border:0;background:none;font-size:var(--text-sm);color:var(--muted);text-decoration:none}
+.back-link:hover{color:var(--ink);text-decoration:underline}
+.page-heading{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 28px;margin-bottom:14px}
+.view-tabs{display:flex;gap:2px;border-bottom:1px solid var(--line)}
+.view-tabs button{display:flex;align-items:baseline;gap:6px;padding:6px 12px 7px;margin-bottom:-1px;border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);white-space:nowrap}
+.view-tabs button span{font-size:var(--text-xs)}
+.view-tabs button[aria-current=page]{color:var(--ink);font-weight:700;border-bottom-color:var(--ink)}
+
+/* ---------- sections, notices ---------- */
+.panel{border-top:1px solid var(--line);padding:18px 0 20px}
+.panel > h2{margin-bottom:12px}
+.section-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-bottom:10px}
+.section-head h2{margin:0}
+.notice{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin:0 0 16px;padding:10px 14px;border-left:3px solid var(--control-line);background:var(--pale)}
+.notice.warning{border-left-color:var(--warning-line);background:var(--warning-bg);color:var(--warning)}
+.notice.error{border-left-color:var(--danger-line);background:var(--danger-bg);color:var(--danger)}
+.notice > span{flex:1 1 260px}
+.empty-state{padding:24px 0;color:var(--muted)}
+.empty-state .actions{margin-top:12px}
+
+/* ---------- buttons ---------- */
+.button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:var(--h-field);padding:7px 14px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font-size:var(--text-md);font-weight:700;line-height:1.5;white-space:nowrap}
+.button.secondary{background:var(--surface);color:var(--ink);border-color:var(--control-line)}
+.button.secondary:hover{background:var(--pale)}
+.button.small{min-height:var(--h-tool);padding:3px 12px;font-size:var(--text-sm)}
+.button.danger{background:var(--surface);color:var(--danger);border-color:var(--danger-line)}
+.button.danger.armed{background:var(--danger);border-color:var(--danger);color:var(--surface)}
+.button:disabled{cursor:not-allowed;opacity:.6}
+.button svg{width:16px;height:16px}
+.text-button{border:0;background:none;padding:4px 5px;color:var(--accent);font-size:var(--text-sm)}
+.text-button:hover{text-decoration:underline}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.icon-button{display:inline-flex;align-items:center;justify-content:center;min-width:32px;min-height:32px;border:1px solid transparent;background:transparent;color:var(--muted);font-size:18px;line-height:1}
+.icon-button:hover{color:var(--ink);border-color:var(--line)}
+.icon-button svg{width:18px;height:18px}
+
+/* ---------- fields ---------- */
+input[type=text],input[type=search],input[type=date],input:not([type]),select,textarea{min-height:var(--h-field);padding:0 10px;border:1px solid var(--control-line);background:var(--surface);font-size:16px;max-width:100%}
+@media (min-width:701px){input[type=text],input[type=search],input[type=date],input:not([type]),select,textarea{font-size:var(--text-md)}}
+textarea{padding:8px 10px;min-height:6em;width:100%;resize:vertical;line-height:1.6}
+.field{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px 8px;max-width:100%;font-size:var(--text-sm);font-weight:700}
+.field.stack{display:flex;flex-direction:column;align-items:stretch;gap:4px;margin:0 0 16px}
+.field.stack > :is(input,select,textarea){width:100%}
+.field-caption{display:block;margin:0 0 6px;font-size:var(--text-sm);font-weight:700}
+.field-hint{font-size:var(--text-xs);color:var(--muted);font-weight:400}
+.field-error{color:var(--danger);font-size:var(--text-sm);margin:0 0 12px}
+.group{margin:0 0 18px}
+.check{display:inline-flex;align-items:center;gap:8px;font-size:var(--text-md);min-height:30px}
+.check input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+.unit{font-size:var(--text-md);color:var(--muted);white-space:nowrap}
+input.num{width:4.2em;text-align:right;padding:0 8px}
+
+/* switch (rounded on purpose) */
+.switch{display:inline-flex;align-items:center;gap:10px;padding:6px 0;border:0;background:none;color:var(--ink);text-align:left}
+.switch-track{position:relative;flex:none;width:40px;height:22px;border-radius:11px!important;background:var(--control-line);transition:background .15s}
+.switch-track::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%!important;background:#fff;box-shadow:0 1px 2px #0003;transition:transform .15s}
+.switch[aria-checked=true] .switch-track{background:var(--accent)}
+.switch[aria-checked=true] .switch-track::after{transform:translateX(18px)}
+.switch-label{font-size:var(--text-sm)}
+.switch-state{white-space:nowrap;min-width:2.5em;padding:1px 7px;text-align:center;font-size:var(--text-xs);font-weight:700;background:var(--pale);color:var(--muted)}
+.switch[aria-checked=true] .switch-state{background:var(--accent);color:var(--accent-ink)}
+
+/* segmented, toggles */
+.segmented{display:inline-flex;flex-wrap:wrap}
+.segmented button{min-height:var(--h-row);padding:0 10px;border:1px solid var(--control-line);background:var(--surface);color:var(--ink);font-size:var(--text-sm);white-space:nowrap;margin:0 -1px -1px 0}
+.segmented button[aria-pressed=true]{position:relative;background:var(--ink);border-color:var(--ink);color:var(--page)}
+.segmented.tall button{min-height:var(--h-field);font-size:var(--text-md);padding:0 14px}
+.segmented.tool button{min-height:var(--h-tool)}
+.segmented.fill{display:grid;grid-template-columns:repeat(var(--n),1fr);padding-right:1px}
+.toggles{display:flex;flex-wrap:wrap;gap:6px}
+.toggle{display:inline-flex;align-items:center;gap:6px;min-height:var(--h-row);padding:0 9px;border:1px solid var(--control-line);background:var(--surface);color:var(--ink);font-size:var(--text-sm);white-space:nowrap}
+.toggle::before{content:"";width:11px;height:11px;border:1.5px solid currentColor;flex:none}
+.toggle[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--page)}
+.toggle[aria-pressed=true]::before{border:0;height:6px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(-45deg)}
+.toggle small{font-size:var(--text-xs);opacity:.75;max-width:10em;overflow:hidden;text-overflow:ellipsis}
+.pick{display:inline-flex;align-items:center;min-height:var(--h-row);padding:0 9px;border:1px dashed var(--control-line);background:none;color:var(--muted);font-size:var(--text-sm);white-space:nowrap}
+.row-button{min-height:var(--h-row);padding:0 10px;border:1px solid var(--control-line);background:var(--surface);color:var(--ink);font-size:var(--text-sm);white-space:nowrap}
+.row-button:hover{background:var(--pale)}
+
+/* ---------- filter bar ---------- */
+.filter-bar{margin:0 0 12px}
+.search-line{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.search-field{flex:1 1 260px;display:flex;align-items:center;height:var(--h-field);padding-left:12px;border:1px solid var(--control-line);background:var(--surface);min-width:0}
+.search-field:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+.search-field svg{width:16px;height:16px;color:var(--muted);flex:none}
+.search-field input{flex:1;min-width:0;height:38px;min-height:0;border:0;padding:0 8px;background:transparent;outline:0}
+.search-clear{flex:none;width:28px;height:28px;margin-right:4px;border:0;background:transparent;color:var(--muted);font-size:18px;line-height:1}
+.search-clear:hover{color:var(--ink);background:var(--pale)}
+.inline-select{display:inline-flex;align-items:center;height:var(--h-field);padding-left:9px;gap:2px;border:1px solid var(--control-line);background:var(--surface);font-size:var(--text-sm);max-width:100%}
+.inline-select > span{color:var(--muted);white-space:nowrap}
+.inline-select select{height:38px;min-height:0;border:0;padding:0 6px;background:transparent;font-size:var(--text-sm);max-width:14em}
+.inline-select input{height:38px;min-height:0;border:0;padding:0 6px;background:transparent;font-size:var(--text-sm)}
+.inline-select:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+.list-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:4px 0 6px;font-size:var(--text-sm);color:var(--muted)}
+.list-meta .text-button{margin-left:auto}
+
+/* ---------- list rows ---------- */
+.badge{display:inline-flex;align-items:center;min-height:20px;padding:0 7px;border:1px solid var(--control-line);font-size:var(--text-xs);line-height:1.4;color:var(--ink);white-space:nowrap;text-box:trim-both cap alphabetic}
+.badge.quiet{border-color:var(--line);color:var(--muted)}
+.date-head{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--topbar));z-index:5;display:flex;align-items:baseline;gap:10px;margin:0;padding:14px 0 6px;background:var(--page);font-size:var(--text-md);font-weight:700;border-bottom:1px solid var(--line)}
+.date-head span{font-size:var(--text-sm);color:var(--muted);font-weight:400}
+.date-head .rel{color:var(--accent);font-weight:700}
+.item-list{border-top:1px solid var(--line)}
+.date-head + .item-list{border-top:0}
+.item-row{position:relative;display:block;width:100%;padding:10px 12px 10px;border:0;border-bottom:1px solid var(--line);background:var(--surface);text-align:left;cursor:pointer}
+.item-row:hover{background:var(--pale)}
+.item-row.is-current{background:var(--selected);box-shadow:inset 3px 0 0 var(--accent)}
+.item-topline{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-bottom:2px;font-size:var(--text-sm);color:var(--muted)}
+.item-row h3{font-size:var(--text-lg);overflow-wrap:anywhere}
+.item-sub{margin:2px 0 0;font-size:var(--text-sm);color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;white-space:pre-wrap}
+.item-meta{display:flex;flex-wrap:wrap;gap:2px 16px;margin:3px 0 0;font-size:var(--text-xs);color:var(--muted)}
+.item-meta .open{color:var(--ink);font-weight:700}
+
+/* colony list: one row per colony */
+.colony-head,.colony-row{display:grid;grid-template-columns:8.5em minmax(0,1.1fr) minmax(0,1fr) 6.5em;gap:4px 16px;align-items:baseline;padding:10px 12px}
+.colony-head{padding-block:6px;font-size:var(--text-xs);font-weight:700;color:var(--muted);border-bottom:1px solid var(--line)}
+.colony-row{width:100%;border:0;border-bottom:1px solid var(--line);background:var(--surface);text-align:left}
+.colony-row:hover{background:var(--pale)}
+.colony-row .cid{font-size:var(--text-lg);font-weight:700;white-space:nowrap}
+.colony-row .csp{font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.colony-row .cnow{font-size:var(--text-sm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.colony-row .cnow.none,.colony-row .clast{font-size:var(--text-sm);color:var(--muted)}
+.colony-row .clast{white-space:nowrap}
+.colony-row.ended .cid,.colony-row.ended .csp{color:var(--muted)}
+
+/* detail */
+.detail-sp{font-style:italic;font-size:var(--text-lg);margin:2px 0 0}
+.detail-decide{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 28px;margin:12px 0 4px;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.detail-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 6px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;margin:0;font-size:var(--text-md)}
+.kv dt{font-size:var(--text-sm);font-weight:700;color:var(--muted)}
+.kv dd{margin:0;overflow-wrap:anywhere}
+.now-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px;padding:10px 0;border-bottom:1px solid var(--line)}
+.now-row:first-child{border-top:1px solid var(--line)}
+.now-row .t{min-width:0;flex:1 1 240px;border:0;background:none;padding:0;text-align:left}
+.now-row .t b{display:block;overflow-wrap:anywhere}
+.now-row .t span{font-size:var(--text-xs);color:var(--muted)}
+
+/* chart */
+.chart-wrap{overflow-x:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:8px 0 4px}
+.chart{position:relative;min-width:100%}
+.lane{display:grid;grid-template-columns:44px 1fr;align-items:center;height:26px}
+.lane .ln{font-size:var(--text-xs);color:var(--muted);position:sticky;left:0;background:var(--page);z-index:2;height:100%;display:flex;align-items:center}
+.lane .tr{position:relative;height:100%;border-bottom:1px dotted var(--line)}
+.bar{position:absolute;top:5px;height:16px;background:var(--pale);border:1px solid var(--muted);font-size:var(--text-xs);line-height:14px;padding:0 4px;overflow:hidden;white-space:nowrap;min-width:3px}
+.bar.open{border-right-style:dashed}
+.mark{position:absolute;top:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;background:var(--ink)}
+.axis{position:relative;height:18px;margin-left:44px;font-size:var(--text-xs);color:var(--muted)}
+.axis span{position:absolute;top:1px;white-space:nowrap;padding-left:3px;border-left:1px solid var(--line)}
+.month-head{font-size:var(--text-sm);font-weight:700;color:var(--muted);margin:16px 0 0;padding-bottom:4px;border-bottom:1px solid var(--line)}
+
+/* board */
+.tool-line{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:10px}
+.tool-line .range{font-size:var(--text-md);font-weight:700;margin-right:auto}
+.board-scroll{overflow-x:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.board{display:grid;grid-template-columns:104px calc(var(--cw) * var(--n));min-width:max-content}
+.b-corner,.b-name{position:sticky;left:0;z-index:3;background:var(--surface);border-right:1px solid var(--line)}
+.b-corner{font-size:var(--text-xs);color:var(--muted);padding:6px 8px;display:flex;align-items:flex-end;border-bottom:1px solid var(--line)}
+.b-days{display:grid;grid-template-columns:repeat(var(--n),var(--cw));border-bottom:1px solid var(--line)}
+.b-day{border:0;background:none;padding:4px 0 3px;display:flex;flex-direction:column;align-items:center;font-size:var(--text-xs);line-height:1.3;color:var(--ink);min-width:0;overflow:hidden}
+.b-day small{font-size:var(--text-xs);color:var(--muted)}
+.b-day .mo{font-weight:700}
+.b-day.td{background:var(--selected);font-weight:700}
+.b-name{border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);text-align:left;padding:4px 8px;display:flex;flex-direction:column;justify-content:center;min-width:0;height:46px}
+.b-name .c{font-size:var(--text-sm);font-weight:700;white-space:nowrap}
+.b-name small{font-size:var(--text-xs);color:var(--muted);font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.b-track{position:relative;display:grid;grid-template-columns:repeat(var(--n),var(--cw));border-bottom:1px solid var(--line);height:46px}
+.b-cell{border:0;border-right:1px solid var(--line);background:var(--surface);position:relative;padding:0;min-width:0}
+.b-cell:hover{background:var(--pale)}
+.b-cell.off{background:repeating-linear-gradient(135deg,transparent 0 4px,var(--line) 4px 5px)}
+.b-cell.td{background:var(--selected)}
+.b-marks{position:absolute;left:0;right:0;bottom:3px;display:flex;justify-content:center;gap:1px;pointer-events:none;font-size:var(--text-xs);line-height:1.2;font-weight:700}
+.b-marks i{width:5px;height:5px;background:var(--ink);align-self:center}
+.b-bar{position:absolute;top:4px;height:18px;background:var(--pale);border:1px solid var(--muted);font-size:var(--text-xs);line-height:16px;padding:0 4px;white-space:nowrap;overflow:hidden;pointer-events:none}
+.b-bar.open{border-right-style:dashed}
+.b-bar.l1{top:13px;height:10px;font-size:0}
+.legend{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:var(--text-xs);color:var(--muted);margin-top:10px;align-items:center}
+.legend .lb{display:inline-block;width:18px;height:10px;border:1px solid var(--muted);background:var(--pale);margin-right:4px;vertical-align:-1px}
+
+/* ---------- drawer ---------- */
+.scrim{position:fixed;inset:0;z-index:55;background:#10141226}
+.drawer{position:fixed;z-index:60;top:0;right:0;bottom:0;width:min(640px,100vw);display:flex;flex-direction:column;background:var(--surface);border-left:1px solid var(--line);box-shadow:-10px 0 30px #1820301f;padding-top:env(safe-area-inset-top,0px)}
+.drawer-bar{display:flex;align-items:center;gap:8px;min-height:var(--topbar);padding:6px max(10px,env(safe-area-inset-right,0px)) 6px 20px;border-bottom:1px solid var(--line)}
+.drawer-bar h2{flex:1;margin:0;font-size:var(--text-lg);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drawer-body{flex:1;overflow-y:auto;padding:18px max(20px,env(safe-area-inset-right,0px)) 24px 20px;overscroll-behavior:contain}
+.save-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px max(20px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) 20px;background:var(--surface);border-top:1px solid var(--line)}
+.save-bar .button{min-width:9em}
+.picker-list{max-height:260px;overflow-y:auto;border:1px solid var(--control-line);margin-top:8px}
+.picker-list label{display:flex;gap:10px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);font-size:var(--text-md)}
+.picker-list label:last-child{border-bottom:0}
+.picker-list small{color:var(--muted);font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.steps{display:flex;flex-direction:column;gap:6px}
+.step{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
+.subj{margin-top:8px;border-top:1px solid var(--line)}
+.subj-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}
+.stepper{display:flex;align-items:center}
+.stepper button{width:var(--h-field);height:var(--h-field);border:1px solid var(--control-line);background:var(--surface);font-size:18px;line-height:1}
+.stepper input{width:4em;text-align:center;margin:0 -1px;position:relative}
+.sub-box{border-left:3px solid var(--line);padding:2px 0 2px 14px;margin:0 0 18px}
+.detail-text{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 0}
+
+/* ---------- toasts ---------- */
+.toast-stack{position:fixed;right:20px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:70;display:flex;flex-direction:column;align-items:flex-end;gap:8px;max-width:min(440px,calc(100vw - 32px));pointer-events:none}
+.toast{pointer-events:auto;display:flex;align-items:flex-start;gap:10px;margin:0;padding:10px 14px;border-left:3px solid var(--ok);background:var(--surface);box-shadow:0 6px 20px rgba(20,30,50,.18);font-size:var(--text-md);transition:opacity .4s}
+.toast.error{border-left-color:var(--danger-line);color:var(--danger)}
+.toast > span{flex:1}
+.toast-close{border:0;background:none;padding:0 2px;font-size:18px;line-height:1;color:var(--muted)}
+
+/* ---------- export ---------- */
+.preview-wrap{background:var(--pale);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:16px 12px;overflow-x:auto}
+.preview-paper{background:#fff;color:#111;margin:0 auto;padding:10mm;box-shadow:0 1px 6px rgba(0,0,0,.15);width:210mm;max-width:none}
+.preview-paper.note{width:170mm}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}
+
+/* ---------- report (shared with the saved file) ---------- */
+.rp{font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic","Meiryo",sans-serif;font-size:9pt;line-height:1.45;color:#111;font-variant-numeric:tabular-nums}
+.rp h1{font-size:12.5pt;margin:0 0 1mm;font-weight:700}
+.rp .rmeta{font-size:8pt;color:#555;margin-bottom:4mm}
+.rp h2{font-size:10.5pt;margin:5mm 0 1.5mm;padding-bottom:1mm;border-bottom:.8pt solid #111;display:flex;gap:3mm;align-items:baseline;flex-wrap:wrap}
+.rp h2 .s{font-style:italic;font-weight:400}
+.rp h3{font-size:8.5pt;margin:3mm 0 1mm;color:#333}
+.rp .info{font-size:8pt;color:#333;margin-bottom:1mm}
+.rp table{width:100%;border-collapse:collapse}
+.rp th{font-size:7.5pt;color:#555;text-align:left;font-weight:700;border-bottom:.6pt solid #555;padding:.6mm 1.2mm}
+.rp td{border-bottom:.3pt solid #bbb;padding:.8mm 1.2mm;vertical-align:top;overflow-wrap:anywhere}
+.rp td.d,.rp td.c{white-space:nowrap;font-size:8pt}
+.rp td.t{white-space:nowrap;font-size:8pt}
+.rp tr.cont td.d{color:transparent}
+.rp .tg{display:inline-block;border:.5pt solid #444;padding:0 1mm;font-size:7pt;line-height:1.35}
+.rp .x{color:#444}
+.rp .foot{margin-top:4mm;font-size:7pt;color:#777;display:flex;justify-content:space-between}
+.rp .none{color:#777;font-size:8pt}
+
+/* ---------- narrower ---------- */
+@media (max-width:900px){.drawer{width:100vw;border-left:0}}
+@media (max-width:700px){
+  :root{--topbar:44px}
+  .app-shell{display:block}
+  .sidebar{position:fixed;z-index:45;inset:auto 0 0 0;width:auto;height:auto;padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);flex-direction:row;border:0;border-top:1px solid var(--line);background:var(--surface)}
+  .sidebar .brand{display:none}
+  .sidebar-scroll{display:flex;overflow:visible;flex:1}
+  .nav-item{flex:1;flex-direction:column;justify-content:center;gap:2px;min-height:var(--tabbar);padding:6px 4px 5px;margin:0;font-size:11px;white-space:nowrap}
+  .nav-item .nav-count{display:none}
+  .nav-item[aria-current=page]{background:transparent;color:var(--ink);box-shadow:inset 0 2px 0 var(--ink)}
+  .nav-item[aria-current=page] svg{color:var(--ink)}
+  .topbar{padding:6px max(16px,env(safe-area-inset-right,0px)) 6px max(16px,env(safe-area-inset-left,0px))}
+  .topbrand{display:block}
+  main{padding:14px max(16px,env(safe-area-inset-right,0px)) calc(var(--tabbar) + 76px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+  h1{font-size:20px}
+  .page-heading{gap:8px;margin-bottom:10px}
+  .view-tabs{width:100%}
+  .view-tabs button{flex:1;justify-content:center}
+  .search-field{flex:1 1 100%}
+  .inline-select{flex:1 1 auto;min-width:0}
+  .inline-select select{flex:1;min-width:0;max-width:none}
+  .add-button{bottom:calc(var(--tabbar) + 12px + env(safe-area-inset-bottom,0px));right:max(16px,env(safe-area-inset-right,0px))}
+  .toast-stack{left:16px;right:16px;bottom:calc(var(--tabbar) + 64px + env(safe-area-inset-bottom,0px));align-items:stretch;max-width:none}
+  .colony-head{display:none}
+  .colony-row{grid-template-columns:auto minmax(0,1fr);gap:0 12px;padding:10px 4px}
+  .colony-row .cnow,.colony-row .clast{grid-column:1 / -1}
+  .colony-row .cnow{margin-top:2px}
+  .colony-row .clast{font-size:var(--text-xs)}
+  .form-grid{grid-template-columns:1fr}
+  .item-row{padding-inline:4px}
+}
+@media print{
+  @page{size:A4;margin:12mm}
+  body{background:#fff}
+  body::before,.sidebar,.topbar,.add-button,.scrim,.drawer,.toast-stack,.no-print{display:none!important}
+  .app-shell{display:block} main{padding:0!important;max-width:none!important}
+  .preview-wrap{border:0;background:none;padding:0}
+  .preview-paper{box-shadow:none;padding:0;width:auto;zoom:1!important}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{.notice,.page-heading{display:none!important}.preview-paper.note{width:150mm!important}}
+.key-line{display:flex;gap:8px;align-items:center}
+.key-line input{flex:1;min-width:0}
+.status-line{display:flex;align-items:center;gap:8px;margin:0 0 14px;font-weight:700}
+.status-line::before{content:"";width:8px;height:8px;flex:none;background:var(--control-line)}
+.status-line.ok::before{background:var(--ok)}
+.status-line.warn{color:var(--attention)} .status-line.warn::before{background:var(--attention)}
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <nav class="sidebar" aria-label="メニュー">
+    <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><ellipse cx="12" cy="5.5" rx="2.6" ry="2.3"/><ellipse cx="12" cy="11" rx="2" ry="2.4"/><ellipse cx="12" cy="17.6" rx="3.2" ry="3.8"/><path d="M10 10l-5-2M14 10l5-2M10 12l-5 1M14 12l5 1M10 13.5l-4 4M14 13.5l4 4M10.5 3.6L8.5 1.5M13.5 3.6l2-2.1"/></svg>Nestbook</div>
+    <div class="sidebar-scroll" id="nav"></div>
+  </nav>
+  <div class="main-area">
+    <header class="topbar"><span class="topbrand">Nestbook</span><span class="spacer"></span><span class="sync" id="sync">接続中</span></header>
+    <main id="view"></main>
+  </div>
+</div>
+<button class="add-button" id="fab" data-action="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>記録を追加</button>
+<div id="layer"></div>
+<div class="toast-stack" id="toasts" aria-live="polite"></div>
+
+<script>
+(() => {
+'use strict';
+/* ---------- constants ---------- */
+const TYPES = {
+  care:{label:'飼育', mark:'飼'},
+  cond:{label:'条件', mark:'条'},
+  exp:{label:'実験', mark:'実'},
+  pres:{label:'保存', mark:'保'},
+  note:{label:'メモ', mark:'メ'}
+};
+const TYPE_KEYS = Object.keys(TYPES);
+const CARE_TAGS = ['給餌','給水','清掃','容器交換','巣材交換','加湿','分割','合流','個体数確認'];
+const EXP_METHODS = ['解剖','観察','薬品処理','行動実験','サンプリング','撮影'];
+const PRES_METHODS = ['冷凍 −20℃','冷凍 −80℃','液浸','乾燥標本'];
+const MEDIA = ['99% EtOH','70% EtOH','RNAlater'];
+const CASTES = ['女王','ワーカー','雄','新女王','幼虫','蛹','卵'];
+const LIGHTS = ['12L12D','14L10D','16L8D','恒明','恒暗','自然光'];
+const ORIGINS = ['採集','譲渡','購入','分割','累代'];
+const NAV = [
+  ['log','記録','<path d="M8 6h12M8 12h12M8 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="2.6"/>'],
+  ['colonies','コロニー','<path d="M12 2.5l4 2.3v4.6l-4 2.3-4-2.3V4.8zM7.5 12l4 2.3v4.6l-4 2.3-4-2.3v-4.6zM16.5 12l4 2.3v4.6l-4 2.3-4-2.3v-4.6z"/>'],
+  ['board','期間','<rect x="3" y="4" width="18" height="16"/><path d="M7 9h7M10 13h7M6 17h5"/>'],
+  ['export','出力','<path d="M7 8V3h10v5M7 17H4v-9h16v9h-3"/><path d="M7 14h10v7H7z"/>'],
+  ['settings','設定','<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>']
+];
+
+/* ---------- helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const ds = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today = () => ds(new Date());
+const parse = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate()+n); return ds(d); };
+const diff = (a, b) => Math.round((parse(b) - parse(a)) / 86400000);
+const DOW = '日月火水木金土';
+const dow = s => DOW[parse(s).getDay()];
+const fmtMD = s => { const d = parse(s); return `${d.getMonth()+1}/${d.getDate()}`; };
+const fmtYMD = s => s ? s.replace(/-/g, '/') : '';
+const fmtShort = s => s && s.slice(0,4) === today().slice(0,4) ? fmtMD(s) : fmtYMD(s);
+const isDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '');
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const clone = o => JSON.parse(JSON.stringify(o));
+const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const relDay = s => { const n = diff(s, today()); return n === 0 ? '今日' : n === 1 ? '昨日' : n === 2 ? '一昨日' : ''; };
+const trunc = (s, n) => s.length > n ? s.slice(0, n - 1) + '…' : s;
+const spShort = s => (s || '').split(/[（(]/)[0].trim();
+const ICON = {
+  x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  left:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  right:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>',
+  search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
+  down:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>'
+};
+
+/* ---------- state ---------- */
+const S = {
+  mode:'loading', loaded:{colonies:false, entries:false}, stale:false,
+  colonies:new Map(), entries:new Map(),
+  view:'log', colonyId:null,
+  f:{q:'', type:'', range:'all', date:'', colony:''}, logTab:'all', limit:120,
+  cf:{tab:'active', q:''},
+  dtype:'',
+  board:{span:14, end:today(), showEnded:false}, boardScroll:true,
+  ex:{mode:'colony', colonies:[], from:'', to:'', preset:'month', types:[...TYPE_KEYS], paper:'a4', detail:'sum'},
+  importData:null, armSample:false,
+  sync:{state:'idle', pending:0, last:null, error:''},
+  setup:{url:'', key:'', show:false, checking:false, msg:'', msgKind:'', fromLink:false, armDisconnect:false, link:''}
+};
+
+/* ---------- storage ---------- */
+let store = null;
+const queues = new Map();
+function enqueue(key, fn){
+  const next = (queues.get(key) || Promise.resolve()).catch(() => {}).then(fn);
+  queues.set(key, next);
+  return next;
+}
+/* Google スプレッドシート（Apps Script ウェブアプリ）との同期。
+   この端末のブラウザに控えを持ち、書き込みは送信待ちの列に入れて順に送る。
+   受け取りは前回以降に変わった行だけ。同じ記録は更新時刻の新しい方を採る。 */
+const CFG_KEY = 'nestbook-config-v1', CACHE_KEY = 'nestbook-cache-v1', QUEUE_KEY = 'nestbook-queue-v1';
+async function callScript(cfg, body){
+  let res;
+  try { res = await fetch(cfg.url, {method:'POST', body:JSON.stringify({...body, key:cfg.key}), redirect:'follow'}); }
+  catch { throw {code:'network'}; }
+  if (!res.ok) throw {code:'http', status:res.status};
+  let j; try { j = await res.json(); } catch { throw {code:'not_json'}; }
+  if (!j || !j.ok) throw {code:(j && j.error) || 'server', detail:j && j.detail};
+  return j;
+}
+function viewOf(col, o){
+  if (col === 'colonies') { const g = o.origin || {}; return [o.code, o.species, o.status === 'ended' ? '終了' : '飼育中', g.date, [g.how, g.place, g.by].filter(Boolean).join('・')]; }
+  const end = o.period ? (isOpen(o) ? '継続中' : lastEnd(o)) : '';
+  return [o.date, end, TYPES[o.type]?.label || '', (o.colonies || []).map(codeOf).join(' '), summary(o), o.text || ''];
+}
+function makeSheet(cfg, onStatus){
+  let cache = lsGet(CACHE_KEY, null);
+  if (!cache || cache.url !== cfg.url) { cache = {url:cfg.url, since:0, colonies:{}, entries:{}}; lsSet(QUEUE_KEY, []); }
+  let queue = lsGet(QUEUE_KEY, []);
+  const subs = {};
+  const st = {state:'idle', pending:queue.length, last:cache.last || null, error:''};
+  const save = () => { lsSet(CACHE_KEY, cache); lsSet(QUEUE_KEY, queue); };
+  const rows = col => Object.entries(cache[col]).filter(([, r]) => !r.deleted && r.data).map(([id, r]) => ({...r.data, id}));
+  const emit = col => subs[col] && subs[col](rows(col), {fromCache:false});
+  const status = patch => { Object.assign(st, patch || {}); st.pending = queue.length; onStatus({...st}); };
+  let flushing = false, retryT = null, stopped = false;
+  const fail = e => {
+    const code = e && e.code || 'network';
+    if (['wrong_key', 'key_not_set', 'bad_request', 'unknown_action', 'not_json', 'http'].includes(code)) status({state:'error', error:code});
+    else { status({state:'offline', error:code}); clearTimeout(retryT); retryT = setTimeout(() => { flush(); pull(); }, 20000); }
+  };
+  async function flush(){
+    if (flushing || stopped || !queue.length) return;
+    flushing = true; status({state:'syncing'});
+    try {
+      while (queue.length && !stopped) {
+        const batch = queue.slice(0, 80);
+        await callScript(cfg, {action:'push', ops:batch});
+        queue = queue.filter(op => !batch.includes(op));
+        save();
+      }
+      cache.last = Date.now(); save();
+      status({state:'synced', last:cache.last, error:''});
+    } catch (e) { fail(e); }
+    finally { flushing = false; }
+  }
+  let pulling = false;
+  async function pull(){
+    if (pulling || stopped) return;
+    pulling = true;
+    if (st.state !== 'synced') status({state:'syncing'});
+    try {
+      const j = await callScript(cfg, {action:'pull', since:cache.since || 0});
+      const changed = {colonies:false, entries:false};
+      for (const col of ['colonies', 'entries']) for (const r of (j[col] || [])) {
+        const pend = queue.find(op => op.col === col && op.id === r.id);
+        if (pend && pend.updatedAt >= r.updatedAt) continue;
+        const cur = cache[col][r.id];
+        if (cur && cur.updatedAt === r.updatedAt && !!cur.deleted === !!r.deleted) continue;
+        cache[col][r.id] = {data:r.data, updatedAt:r.updatedAt, deleted:!!r.deleted};
+        changed[col] = true;
+      }
+      cache.since = j.serverTime;
+      if (!queue.length) cache.last = Date.now();
+      save();
+      if (changed.colonies) emit('colonies');
+      if (changed.entries) emit('entries');
+      if (!queue.length) status({state:'synced', last:cache.last, error:''});
+      flush();
+    } catch (e) { fail(e); }
+    finally { pulling = false; }
+  }
+  function write(col, id, data, deleted){
+    const updatedAt = Math.max(Date.now(), (cache[col][id]?.updatedAt || 0) + 1);
+    cache[col][id] = {data:deleted ? null : data, updatedAt, deleted:!!deleted};
+    const op = {col, id, updatedAt, deleted:!!deleted, data:deleted ? null : data, view:deleted ? null : viewOf(col, {...data, id})};
+    const i = queue.findIndex(o => o.col === col && o.id === id);
+    if (i >= 0) queue[i] = op; else queue.push(op);
+    save(); emit(col); status({}); flush();
+  }
+  let timer = null;
+  const onVis = () => { if (document.visibilityState === 'visible') pull(); };
+  const onOnline = () => { flush(); pull(); };
+  return {
+    sub(col, cb){ subs[col] = cb; setTimeout(() => emit(col), 0); return () => {}; },
+    async set(col, id, v){ write(col, id, v, false); },
+    async del(col, id){ write(col, id, null, true); },
+    pull, flush,
+    pending: () => queue.length,
+    start(){
+      status({}); pull();
+      timer = setInterval(() => { if (document.visibilityState === 'visible') pull(); }, 60000);
+      document.addEventListener('visibilitychange', onVis);
+      window.addEventListener('online', onOnline);
+    },
+    stop(){ stopped = true; clearInterval(timer); clearTimeout(retryT); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('online', onOnline); }
+  };
+}
+async function put(col, obj){
+  const {id, ...body} = obj;
+  try { await enqueue(col + '/' + id, () => store.set(col, id, body)); return true; }
+  catch (e) { writeError(e); return false; }
+}
+async function remove(col, id){
+  try { await enqueue(col + '/' + id, () => store.del(col, id)); return true; }
+  catch (e) { writeError(e); return false; }
+}
+function writeError(){
+  toast('この端末に保存できませんでした。ブラウザの保存領域を確かめてください。', 'error');
+}
+const SYNC_ERR = {
+  wrong_key:'合言葉が Apps Script の NESTBOOK_KEY と一致しません。',
+  key_not_set:'Apps Script の NESTBOOK_KEY がまだ書き換えられていません（8文字以上にしてください）。',
+  not_json:'Nestbook の保存用プログラムからの応答ではありませんでした。URLが …/exec で終わっているか、デプロイの「アクセスできるユーザー」が「全員」かを確かめてください。',
+  http:'Apps Script からエラーが返りました。デプロイの「アクセスできるユーザー」が「全員」になっているか確かめてください。',
+  network:'Apps Script に接続できません。通信状態、URLの貼り間違い、デプロイの「アクセスできるユーザー」が「全員」かを確かめてください。',
+  busy:'スプレッドシートが混み合っています。しばらくすると自動で送り直します。',
+  server:'Apps Script の中でエラーが起きました。しばらくすると自動で送り直します。'
+};
+const syncErrText = c => SYNC_ERR[c] || SYNC_ERR.server;
+function connect(cfg){
+  if (store && store.stop) store.stop();
+  S.colonies = new Map(); S.entries = new Map(); S.loaded = {colonies:false, entries:false};
+  store = makeSheet(cfg, st => {
+    const bad = s => s.state === 'error' || s.state === 'offline';
+    const prev = S.sync;
+    S.sync = st; renderSync();
+    const changed = bad(prev) !== bad(st) || prev.error !== st.error || (bad(st) && prev.pending !== st.pending);
+    if (changed || (S.view === 'settings' && (prev.state !== st.state || prev.pending !== st.pending))) renderAll();
+  });
+  S.mode = 'sheet';
+  for (const col of ['colonies', 'entries']) {
+    store.sub(col, rows => {
+      const m = new Map(); rows.forEach(r => m.set(r.id, r));
+      S[col] = m; S.loaded[col] = true;
+      renderAll();
+    });
+  }
+  store.start();
+}
+function init(){
+  const cfg = lsGet(CFG_KEY, null);
+  if (cfg && cfg.url && cfg.key) { S.setup.url = cfg.url; S.setup.key = cfg.key; connect(cfg); }
+  else { S.mode = 'setup'; S.loaded = {colonies:true, entries:true}; if (!location.hash) S.view = 'settings'; }
+  renderAll();
+}
+
+/* ---------- domain ---------- */
+const colonyOf = id => S.colonies.get(id);
+const codeOf = id => colonyOf(id)?.code || '（削除したコロニー）';
+const endFor = (e, cid) => { if (!e.period) return e.date; return (e.ends && cid && e.ends[cid]) || e.end || null; };
+const isOpenFor = (e, cid) => e.type === 'cond' && e.period && endFor(e, cid) === null;
+const isOpen = e => e.period && (e.colonies.length ? e.colonies.some(c => endFor(e, c) === null) : !e.end);
+const lastEnd = e => e.colonies.length ? e.colonies.map(c => endFor(e, c) || '9999-12-31').sort().pop() : (e.end || '9999-12-31');
+const overlaps = (s, en, from, to) => (!to || s <= to) && (!from || (en || '9999-12-31') >= from);
+const sortedEntries = () => [...S.entries.values()].sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt || 0) - (a.createdAt || 0));
+function tempText(t){
+  if (!t) return '';
+  if (t.mode === 'cycle') return (t.steps || []).map(s => `${s.t}℃ ${s.h}時間${s.l === true ? '（明）' : s.l === false ? '（暗）' : ''}`).join(' → ');
+  return t.v !== '' && t.v != null ? `${t.v}℃` : '';
+}
+const condText = c => c ? [c.place, tempText(c.temp), c.light, c.humid ? `湿度 ${c.humid}` : ''].filter(Boolean).join(' / ') : '';
+function condShort(c){
+  if (!c) return '';
+  const t = c.temp?.mode === 'cycle' ? (c.temp.steps || []).map(s => s.t).join('/') + '℃' : tempText(c.temp);
+  return [c.place, t].filter(Boolean).join(' ');
+}
+const subjText = a => (a || []).map(s => s.c + (s.n ? s.n : '')).join('、');
+function summary(e){
+  switch (e.type) {
+    case 'care': return (e.tags || []).join('・');
+    case 'cond': return condText(e.cond);
+    case 'exp': return [e.exp?.method, e.exp?.agent, subjText(e.exp?.subjects)].filter(Boolean).join(' / ');
+    case 'pres': return [e.pres?.method, e.pres?.medium, subjText(e.pres?.subjects), e.pres?.scope === 'all' ? '全個体' : '', e.pres?.where ? '保管 ' + e.pres.where : ''].filter(Boolean).join(' / ');
+    default: return '';
+  }
+}
+function searchText(e){
+  const cols = e.colonies.map(id => { const c = colonyOf(id); return c ? c.code + ' ' + (c.species || '') : ''; }).join(' ');
+  return [TYPES[e.type]?.label, cols, summary(e), e.text, (e.tags || []).join(' '), e.date, fmtYMD(e.date)].join(' ').toLowerCase();
+}
+function lastActivity(cid){ let best = ''; for (const e of S.entries.values()) if (e.colonies.includes(cid) && e.date > best) best = e.date; return best; }
+function recentColonies(){
+  const score = new Map();
+  for (const e of S.entries.values()) for (const c of e.colonies) score.set(c, Math.max(score.get(c) || 0, e.createdAt || 0));
+  return [...S.colonies.values()].filter(c => c.status !== 'ended').sort((a, b) => (score.get(b.id) || b.createdAt || 0) - (score.get(a.id) || a.createdAt || 0));
+}
+function suggestions(getter, n = 6){
+  const m = new Map();
+  for (const e of S.entries.values()) { const v = getter(e); if (v) m.set(v, Math.max(m.get(v) || 0, e.createdAt || 0)); }
+  return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]);
+}
+function nextCode(date){
+  const p = (date || today()).replace(/-/g, '');
+  let max = 0;
+  for (const c of S.colonies.values()) { const m = (c.code || '').match(new RegExp('^' + p + '-(\\d+)$')); if (m) max = Math.max(max, +m[1]); }
+  return `${p}-${pad(max + 1)}`;
+}
+const byCode = (a, b) => (a.code || '').localeCompare(b.code || '');
+const canWrite = () => S.mode === 'sheet';
+
+/* ---------- toasts ---------- */
+function toast(msg, kind){
+  const st = $('#toasts');
+  const t = document.createElement('div');
+  t.className = 'toast' + (kind === 'error' ? ' error' : '');
+  t.innerHTML = `<span></span><button class="toast-close" aria-label="閉じる">×</button>`;
+  t.firstChild.textContent = msg;
+  t.lastChild.onclick = () => t.remove();
+  st.appendChild(t);
+  while (st.children.length > 3) st.firstChild.remove();
+  if (kind !== 'error') setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 450); }, 6000);
+}
+
+/* ---------- routing ---------- */
+function readHash(){
+  const v = (location.hash || '').slice(1);
+  if (v.startsWith('setup=')) {
+    try {
+      const b = v.slice(6).replace(/-/g, '+').replace(/_/g, '/');
+      const o = JSON.parse(decodeURIComponent(escape(atob(b))));
+      if (o && o.u && o.k) { S.setup.url = o.u; S.setup.key = o.k; S.setup.fromLink = true; S.setup.msg = ''; }
+    } catch {}
+    try { history.replaceState(null, '', location.pathname + location.search + '#settings'); } catch {}
+    S.view = 'settings'; return;
+  }
+  if (v.startsWith('colony-')) { S.view = 'colony'; S.colonyId = v.slice(7); }
+  else if (['log','colonies','board','export','settings'].includes(v)) S.view = v;
+  else S.view = 'log';
+  if (S.view === 'board') S.boardScroll = true;
+}
+function go(view, id){
+  const hash = view === 'colony' ? 'colony-' + id : view;
+  if (location.hash.slice(1) !== hash) location.hash = hash; else { readHash(); renderAll(); }
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', () => { readHash(); renderAll(); window.scrollTo(0, 0); });
+
+/* ---------- shell ---------- */
+const hm = t => { const d = new Date(t); return `${d.getHours()}:${pad(d.getMinutes())}`; };
+function syncLabel(){
+  if (S.mode !== 'sheet') return ['warn', '保存先が未設定'];
+  const s = S.sync;
+  if (s.state === 'error') return ['warn', s.error === 'wrong_key' ? '合言葉が違います' : '同期できません'];
+  if (s.state === 'offline') return ['warn', s.pending ? `未送信 ${s.pending}件・接続待ち` : 'スプレッドシートに接続できません'];
+  if (s.state === 'syncing' || s.pending) return ['', s.pending ? `送信中（${s.pending}件）` : '同期中'];
+  if (s.state === 'synced') return ['cloud', `同期済み ${hm(s.last)}`];
+  return ['', '接続中'];
+}
+function renderSync(){
+  const [cls, txt] = syncLabel();
+  const el = $('#sync'); el.className = 'sync ' + cls; el.textContent = txt;
+}
+function renderAll(){
+  renderSync();
+  const counts = {log: S.entries.size, colonies: [...S.colonies.values()].filter(c => c.status !== 'ended').length};
+  $('#nav').innerHTML = NAV.map(([v, l, ic]) => {
+    const cur = S.view === v || (S.view === 'colony' && v === 'colonies');
+    return `<button class="nav-item" data-action="nav" data-view="${v}" ${cur ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ic}</svg>${l}${counts[v] != null && S.loaded.entries ? `<span class="nav-count">${counts[v]}</span>` : ''}</button>`;
+  }).join('');
+  $('#fab').hidden = !canWrite() || S.view === 'export' || S.view === 'settings';
+  const ae = document.activeElement, aid = ae && ae.id, sel = ae && 'selectionStart' in ae ? [ae.selectionStart, ae.selectionEnd] : null;
+  $('#view').innerHTML = ({log:viewLog, colonies:viewColonies, colony:viewColony, board:viewBoard, export:viewExport, settings:viewSettings}[S.view] || viewLog)();
+  fitPreview();
+  if (S.boardScroll) { const bs = $('.board-scroll'); if (bs) { bs.scrollLeft = bs.scrollWidth; S.boardScroll = false; } }
+  if (aid && !ae.closest('#layer')) { const n = document.getElementById(aid); if (n && n !== ae) { n.focus({preventScroll:true}); if (sel && n.setSelectionRange) try { n.setSelectionRange(sel[0], sel[1]); } catch {} } }
+}
+function fitPreview(){
+  const w = $('.preview-wrap'), p = $('.preview-paper');
+  if (!w || !p) return;
+  p.style.zoom = '';
+  const avail = w.clientWidth - 24, need = p.offsetWidth;
+  if (need > avail && avail > 0) p.style.zoom = (avail / need).toFixed(3);
+}
+window.addEventListener('resize', () => { if (S.view === 'export') fitPreview(); });
+const ready = () => S.loaded.colonies && S.loaded.entries;
+function loadingBlock(){
+  if (ready()) return '';
+  return S.stale ? `<div class="notice warning"><span>記録を読み込めていません。通信状態を確かめてください。つながると自動で表示します。</span></div>` : `<p class="empty-state">記録を読み込んでいます。</p>`;
+}
+function modeNotice(){
+  if (S.mode !== 'sheet') return `<div class="notice warning"><span>記録の保存先（Googleスプレッドシート）がまだ設定されていません。</span><button class="button small secondary" data-action="nav" data-view="settings">設定を開く</button></div>`;
+  if (S.sync.state === 'error') return `<div class="notice warning"><span>スプレッドシートと同期できません。${h(syncErrText(S.sync.error))}記録はこの端末に控えてあり、つながると送ります。</span><button class="button small secondary" data-action="nav" data-view="settings">設定を開く</button></div>`;
+  if (S.sync.state === 'offline' && S.sync.pending) return `<div class="notice warning"><span>スプレッドシートに接続できないため、${S.sync.pending}件をこの端末に控えています。つながると自動で送ります。</span></div>`;
+  return '';
+}
+function sampleNotice(){
+  const nc = [...S.colonies.values()].filter(c => c.sample).length, ne = [...S.entries.values()].filter(e => e.sample).length;
+  if (!nc && !ne || !canWrite()) return '';
+  return `<div class="notice"><span>サンプルのコロニー${nc}件と記録${ne}件が入っています。使い方を確かめたら削除してください。</span><button class="button small ${S.armSample ? 'danger armed' : 'secondary'}" data-action="del-samples">${S.armSample ? 'もう一度押すと削除します' : 'サンプルを削除'}</button></div>`;
+}
+
+/* ---------- rows ---------- */
+function periodText(e, cid){
+  if (!e.period) return '';
+  const end = cid ? endFor(e, cid) : (isOpen(e) ? null : lastEnd(e));
+  return end ? `${fmtShort(e.date)} → ${fmtShort(end)}（${diff(e.date, end) + 1}日間）` : `<span class="open">${fmtShort(e.date)} → 継続中（${diff(e.date, today()) + 1}日目）</span>`;
+}
+function entryRow(e, opts = {}){
+  const sum = summary(e);
+  const title = sum || e.text || TYPES[e.type].label;
+  const sub = sum ? e.text : '';
+  const cols = opts.cid ? '' : (e.colonies.length ? e.colonies.map(codeOf).map(h).join('・') : '全体');
+  const period = periodText(e, opts.cid);
+  return `<article class="item-row" data-action="entry" data-id="${h(e.id)}">
+    <div class="item-topline"><span class="badge">${TYPES[e.type].label}</span>${opts.date ? `<span>${fmtYMD(e.date)}（${dow(e.date)}）</span>` : ''}${cols ? `<span>${cols}</span>` : ''}</div>
+    <h3>${h(title)}</h3>${sub ? `<p class="item-sub">${h(sub)}</p>` : ''}${period ? `<p class="item-meta">${period}</p>` : ''}</article>`;
+}
+function groupByDate(list){
+  let out = '', cur = null;
+  for (const e of list) {
+    if (e.date !== cur) {
+      if (cur !== null) out += '</div>';
+      cur = e.date; const r = relDay(cur);
+      out += `<h2 class="date-head">${fmtYMD(cur)}<span>${dow(cur)}曜日</span>${r ? `<span class="rel">${r}</span>` : ''}</h2><div class="item-list">`;
+    }
+    out += entryRow(e);
+  }
+  return out + (cur !== null ? '</div>' : '');
+}
+
+/* ---------- view: log ---------- */
+function filteredEntries(){
+  const f = S.f, q = f.q.trim().toLowerCase(), t0 = today();
+  let from = '';
+  if (f.range === '7') from = addDays(t0, -6);
+  else if (f.range === '30') from = addDays(t0, -29);
+  return sortedEntries().filter(e => {
+    if (S.logTab === 'open' && !(e.type === 'cond' && isOpen(e))) return false;
+    if (f.type && e.type !== f.type) return false;
+    if (f.colony && !e.colonies.includes(f.colony)) return false;
+    if (f.range === 'date' && isDate(f.date)) { if (!overlaps(e.date, e.period ? lastEnd(e) : e.date, f.date, f.date)) return false; }
+    else if (from && e.date < from && !(e.period && lastEnd(e) >= from)) return false;
+    if (q && !q.split(/\s+/).every(w => searchText(e).includes(w))) return false;
+    return true;
+  });
+}
+function viewLog(){
+  const f = S.f;
+  const openN = [...S.entries.values()].filter(e => e.type === 'cond' && isOpen(e)).length;
+  const head = `<div class="page-heading"><h1>記録</h1><nav class="view-tabs" aria-label="表示">
+    <button data-action="logtab" data-v="all" ${S.logTab === 'all' ? 'aria-current="page"' : ''}>すべて <span>${S.entries.size}</span></button>
+    <button data-action="logtab" data-v="open" ${S.logTab === 'open' ? 'aria-current="page"' : ''}>継続中の飼育条件 <span>${openN}</span></button></nav></div>`;
+  if (!ready()) return head + loadingBlock();
+  if (!S.colonies.size && !S.entries.size) return modeNotice() + head + `<div class="empty-state"><p>記録はコロニーごとに付けます。まずコロニーのIDと種名を登録してください。</p>${canWrite() ? '<div class="actions"><button class="button" data-action="new-colony">コロニーを登録</button></div>' : ''}</div>`;
+  const cols = [...S.colonies.values()].sort(byCode);
+  const filters = `<div class="filter-bar no-print"><div class="search-line">
+    <label class="search-field">${ICON.search}<span class="visually-hidden">検索</span><input type="search" id="q" placeholder="ID・種名・内容・メモ・日付を検索" value="${h(f.q)}" data-input="q" autocomplete="off"><button type="button" class="search-clear" data-action="qclear" aria-label="検索語を消す" ${f.q ? '' : 'hidden'}>×</button></label>
+    <label class="inline-select"><span>種別</span><select id="ftype" data-input="ftype"><option value="">すべて</option>${TYPE_KEYS.map(k => `<option value="${k}" ${f.type === k ? 'selected' : ''}>${TYPES[k].label}</option>`).join('')}</select></label>
+    <label class="inline-select"><span>期間</span><select id="frange" data-input="frange">${[['all','全期間'],['7','直近7日'],['30','直近30日'],['date','日付を指定']].map(([v, l]) => `<option value="${v}" ${f.range === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    ${f.range === 'date' ? `<label class="inline-select"><span>日付</span><input type="date" id="fdate" value="${h(f.date)}" data-input="fdate"></label>` : ''}
+    <label class="inline-select"><span>コロニー</span><select id="fcol" data-input="fcol"><option value="">すべて</option>${cols.map(c => `<option value="${h(c.id)}" ${f.colony === c.id ? 'selected' : ''}>${h(c.code)}</option>`).join('')}</select></label>
+  </div></div>`;
+  const list = filteredEntries();
+  const filtered = f.q || f.type || f.range !== 'all' || f.colony;
+  const shown = list.slice(0, S.limit);
+  const body = list.length
+    ? `<div class="list-meta"><span>${filtered ? `${list.length}件が該当` : `${list.length}件`}</span>${filtered ? '<button class="text-button" data-action="fclear">絞り込みを解除</button>' : ''}</div>` + (S.logTab === 'open' ? `<div class="item-list">${shown.map(e => entryRow(e, {date:true})).join('')}</div>` : groupByDate(shown))
+      + (list.length > S.limit ? `<div class="actions" style="margin-top:14px"><button class="button secondary" data-action="more">次の${Math.min(200, list.length - S.limit)}件を表示（残り${list.length - S.limit}件）</button></div>` : '')
+    : `<p class="empty-state">${S.logTab === 'open' && !filtered ? '継続中の飼育条件はありません。記録を追加するときに種別「条件」を選ぶと、終わりを未定のまま記録できます。' : '条件に合う記録はありません。'}</p>${filtered ? '<button class="text-button" data-action="fclear">絞り込みを解除</button>' : ''}`;
+  return modeNotice() + sampleNotice() + head + filters + body;
+}
+
+/* ---------- view: colonies ---------- */
+function viewColonies(){
+  const all = [...S.colonies.values()];
+  const nA = all.filter(c => c.status !== 'ended').length, nE = all.length - nA;
+  const head = `<div class="page-heading"><h1>コロニー</h1><nav class="view-tabs" aria-label="表示">
+    ${[['active','飼育中',nA],['ended','終了',nE],['all','すべて',all.length]].map(([v, l, n]) => `<button data-action="ctab" data-v="${v}" ${S.cf.tab === v ? 'aria-current="page"' : ''}>${l} <span>${n}</span></button>`).join('')}</nav></div>`;
+  if (!ready()) return head + loadingBlock();
+  const q = S.cf.q.trim().toLowerCase();
+  const list = all.filter(c => (S.cf.tab === 'all' || (S.cf.tab === 'ended') === (c.status === 'ended')) && (!q || (c.code + ' ' + c.species + ' ' + (c.origin?.place || '') + ' ' + (c.origin?.by || '')).toLowerCase().includes(q)))
+    .sort((a, b) => (a.status === 'ended') - (b.status === 'ended') || b.code.localeCompare(a.code));
+  const tools = `<div class="filter-bar"><div class="search-line">
+    <label class="search-field">${ICON.search}<span class="visually-hidden">検索</span><input type="search" id="cq" placeholder="ID・種名・採集地・入手元を検索" value="${h(S.cf.q)}" data-input="cq" autocomplete="off"><button type="button" class="search-clear" data-action="cqclear" aria-label="検索語を消す" ${S.cf.q ? '' : 'hidden'}>×</button></label>
+    ${canWrite() ? '<button class="button secondary" data-action="new-colony">コロニーを登録</button>' : ''}</div></div>`;
+  if (!all.length) return modeNotice() + head + `<div class="empty-state"><p>コロニーを登録すると、ここに1行ずつ並びます。</p>${canWrite() ? '<div class="actions"><button class="button" data-action="new-colony">コロニーを登録</button></div>' : ''}</div>`;
+  const rows = list.map(c => {
+    const now = [...S.entries.values()].filter(e => e.colonies.includes(c.id) && isOpenFor(e, c.id)).map(e => condShort(e.cond)).filter(Boolean);
+    const last = lastActivity(c.id);
+    const nowCell = c.status === 'ended' ? `<span class="cnow none">${fmtYMD(c.endDate)} 終了${c.endReason ? '・' + h(c.endReason) : ''}</span>` : (now.length ? `<span class="cnow">${h(now.join('、'))}</span>` : `<span class="cnow none">飼育条件の記録なし</span>`);
+    return `<button class="colony-row ${c.status === 'ended' ? 'ended' : ''}" data-action="open-colony" data-id="${h(c.id)}"><span class="cid">${h(c.code)}</span><span class="csp">${h(c.species || '種名未入力')}</span>${nowCell}<span class="clast">${last ? '最終 ' + fmtShort(last) : '記録なし'}</span></button>`;
+  }).join('');
+  return modeNotice() + head + tools + (list.length ? `<div class="colony-head"><span>ID</span><span>種名</span><span>${S.cf.tab === 'ended' ? '終了' : '現在の飼育条件'}</span><span>最終記録</span></div><div>${rows}</div>` : `<p class="empty-state">${q ? '検索語に合うコロニーはありません。' : S.cf.tab === 'ended' ? '終了したコロニーはありません。' : '飼育中のコロニーはありません。'}</p>`);
+}
+
+/* ---------- view: colony detail ---------- */
+function colonyChart(c, ents){
+  const t0 = today();
+  let start = c.origin?.date || (c.createdAt && ds(new Date(c.createdAt))) || t0;
+  for (const e of ents) if (e.date < start) start = e.date;
+  let end = c.status === 'ended' && c.endDate ? c.endDate : t0;
+  for (const e of ents) { const en = e.period ? (endFor(e, c.id) || t0) : e.date; if (en > end) end = en; }
+  const days = Math.max(diff(start, end) + 1, 14);
+  const pct = d => diff(start, d) / days * 100;
+  const levels = [];
+  const condBars = ents.filter(e => e.type === 'cond').sort((a, b) => a.date.localeCompare(b.date)).map(e => {
+    const en = endFor(e, c.id), s = e.date < start ? start : e.date;
+    let lv = 0; while (levels[lv] && levels[lv] > s) lv++; levels[lv] = en || '9999';
+    return `<span class="bar ${en ? '' : 'open'}" style="left:${pct(s)}%;width:${Math.max((diff(s, en || t0) + 1) / days * 100, .4)}%;${lv ? 'top:' + (5 + lv * 8) + 'px;height:12px;' : ''}" title="${h(condText(e.cond))}">${h(condShort(e.cond))}</span>`;
+  }).join('');
+  const lanes = [`<div class="lane"><span class="ln">条件</span><div class="tr">${condBars}</div></div>`];
+  for (const k of ['care', 'exp', 'pres', 'note']) {
+    const pts = ents.filter(e => e.type === k);
+    if (pts.length) lanes.push(`<div class="lane"><span class="ln">${TYPES[k].label}</span><div class="tr">${pts.map(e => `<i class="mark" style="left:${pct(e.date) + 50 / days}%" title="${h(fmtYMD(e.date) + ' ' + (summary(e) || e.text))}"></i>`).join('')}</div></div>`);
+  }
+  const ticks = [];
+  if (days <= 45) { for (let i = 0; i < days; i += 7) ticks.push([addDays(start, i), fmtMD(addDays(start, i))]); }
+  else {
+    const d = parse(start); d.setDate(1); d.setMonth(d.getMonth() + 1);
+    const step = days > 900 ? 6 : days > 400 ? 3 : days > 150 ? 2 : 1;
+    while (ds(d) <= end) { ticks.push([ds(d), d.getMonth() === 0 || !ticks.length ? `${d.getFullYear()}/${d.getMonth() + 1}` : `${d.getMonth() + 1}月`]); d.setMonth(d.getMonth() + step); }
+  }
+  return `<div class="chart-wrap"><div class="chart" style="width:max(100%, ${Math.min(days * 3, 4000)}px)">${lanes.join('')}<div class="axis">${ticks.map(([d, l]) => `<span style="left:${pct(d)}%">${l}</span>`).join('')}</div></div></div>
+  <p class="micro">${fmtYMD(start)} 〜 ${end === t0 ? '今日' : fmtYMD(end)}（${days}日間）。帯は飼育条件の期間、四角は記録のあった日です。</p>`;
+}
+function viewColony(){
+  const back = `<button class="back-link" data-action="nav" data-view="colonies">← コロニー一覧</button>`;
+  const c = colonyOf(S.colonyId);
+  if (!c) return back + (loadingBlock() || `<p class="empty-state">このコロニーは見つかりません。削除されたか、リンクが古い可能性があります。</p>`);
+  const ents = [...S.entries.values()].filter(e => e.colonies.includes(c.id));
+  const open = ents.filter(e => isOpenFor(e, c.id));
+  const o = c.origin || {};
+  const list = ents.filter(e => !S.dtype || e.type === S.dtype).sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt || 0) - (a.createdAt || 0));
+  let hist = '', curM = null;
+  for (const e of list) {
+    const m = e.date.slice(0, 7);
+    if (m !== curM) { if (curM) hist += '</div>'; curM = m; hist += `<h3 class="month-head">${m.replace('-', '/')}</h3><div class="item-list" style="border-top:0">`; }
+    hist += entryRow(e, {cid:c.id, date:true});
+  }
+  if (curM) hist += '</div>';
+  return `${back}
+  <h1>${h(c.code)}</h1><p class="detail-sp">${h(c.species || '種名未入力')}</p>
+  <div class="detail-decide"><span>${c.status === 'ended' ? `終了（${fmtYMD(c.endDate)}${c.endReason ? '・' + h(c.endReason) : ''}）` : `飼育中・入手から${o.date ? diff(o.date, today()) + 1 + '日目' : '—'}`}</span><span class="micro" style="margin:0">記録 ${ents.length}件</span></div>
+  ${canWrite() ? `<div class="detail-actions">${c.status !== 'ended' ? `<button class="button" data-action="add-colony-entry" data-id="${h(c.id)}">このコロニーに記録を追加</button>` : ''}<button class="button secondary" data-action="edit-colony" data-id="${h(c.id)}">情報を編集</button><button class="button secondary" data-action="export-colony" data-id="${h(c.id)}">印刷用に出力</button></div>` : ''}
+  <section class="panel"><h2>由来</h2><dl class="kv">
+    <dt>入手方法</dt><dd>${h(o.how || '—')}</dd>
+    <dt>入手日</dt><dd>${h(fmtYMD(o.date) || '—')}</dd>
+    <dt>採集地・入手場所</dt><dd>${h(o.place || '—')}</dd>
+    <dt>採集者・入手元</dt><dd>${h(o.by || '—')}</dd>
+    ${c.notes ? `<dt>メモ</dt><dd style="white-space:pre-wrap">${h(c.notes)}</dd>` : ''}
+  </dl></section>
+  <section class="panel"><h2>現在の飼育条件</h2>
+  ${open.length ? `<div>${open.map(e => `<div class="now-row"><button class="t" data-action="entry" data-id="${h(e.id)}"><b>${h(condText(e.cond) || e.text || '飼育条件')}</b><span>${fmtYMD(e.date)}から ${diff(e.date, today()) + 1}日目</span></button>${canWrite() ? `<button class="row-button" data-action="end-cond" data-id="${h(e.id)}" data-cid="${h(c.id)}">今日で終了</button>` : ''}</div>`).join('')}</div>` : `<p class="micro" style="margin:0">継続中の飼育条件はありません。</p>`}</section>
+  <section class="panel"><h2>履歴チャート</h2>${colonyChart(c, ents)}</section>
+  <section class="panel"><div class="section-head"><h2>記録</h2><label class="inline-select"><span>種別</span><select id="dtype" data-input="dtype"><option value="">すべて</option>${TYPE_KEYS.map(k => `<option value="${k}" ${S.dtype === k ? 'selected' : ''}>${TYPES[k].label}</option>`).join('')}</select></label></div>
+  ${hist || `<p class="micro" style="margin:0">${S.dtype ? 'この種別の記録はありません。' : 'まだ記録がありません。'}</p>`}</section>`;
+}
+
+/* ---------- view: board ---------- */
+function viewBoard(){
+  const b = S.board, t0 = today();
+  const start = addDays(b.end, -(b.span - 1));
+  const days = Array.from({length:b.span}, (_, i) => addDays(start, i));
+  const cw = b.span <= 14 ? 44 : b.span <= 31 ? 30 : 13;
+  const cols = [...S.colonies.values()].filter(c => b.showEnded || c.status !== 'ended' || (c.endDate && c.endDate >= start)).sort(byCode);
+  const head = `<div class="page-heading"><h1>期間</h1></div>
+  <div class="tool-line"><span class="range">${fmtYMD(start)} 〜 ${fmtYMD(b.end)}</span>
+    <div class="actions"><button class="button small secondary" data-action="bshift" data-v="-1" aria-label="前の期間">${ICON.left}</button><button class="button small secondary" data-action="btoday">今日</button><button class="button small secondary" data-action="bshift" data-v="1" aria-label="次の期間">${ICON.right}</button></div></div>
+  <div class="tool-line"><div class="segmented tool">${[[14,'2週間'],[31,'1か月'],[92,'3か月']].map(([v, l]) => `<button data-action="bspan" data-v="${v}" aria-pressed="${b.span === v}">${l}</button>`).join('')}</div>
+    <button class="switch" role="switch" aria-checked="${b.showEnded}" data-action="bshow"><span class="switch-track" aria-hidden="true"></span><span class="switch-label">終了したコロニー</span><span class="switch-state" aria-hidden="true">${b.showEnded ? 'オン' : 'オフ'}</span></button></div>`;
+  if (!ready()) return head + loadingBlock();
+  if (!cols.length) return head + `<p class="empty-state">コロニーを登録すると、日付ごとの記録と飼育条件の期間がここに並びます。</p>`;
+  const dayHead = days.map(d => {
+    const dt = parse(d), first = dt.getDate() === 1 || d === start;
+    const showNum = cw >= 30 || dt.getDate() === 1 || dt.getDay() === 1;
+    return `<button class="b-day ${d === t0 ? 'td' : ''}" data-action="day" data-date="${d}" aria-label="${fmtYMD(d)}の記録">${first ? `<span class="mo">${dt.getMonth() + 1}月</span>` : '<span>&nbsp;</span>'}<span>${showNum ? dt.getDate() : ''}</span>${cw >= 30 ? `<small>${DOW[dt.getDay()]}</small>` : ''}</button>`;
+  }).join('');
+  const all = [...S.entries.values()];
+  const rows = cols.map(c => {
+    const ce = all.filter(e => e.colonies.includes(c.id));
+    const acq = c.origin?.date || '';
+    const cells = days.map(d => {
+      const off = (acq && d < acq) || (c.status === 'ended' && c.endDate && d > c.endDate);
+      const pts = ce.filter(e => e.type !== 'cond' && e.date === d);
+      let marks = '';
+      if (pts.length) {
+        if (cw >= 30) { const ks = [...new Set(pts.map(e => TYPES[e.type].mark))]; marks = ks.slice(0, cw >= 44 ? 3 : 2).join('') + (ks.length > (cw >= 44 ? 3 : 2) ? '+' : ''); }
+        else marks = '<i></i>';
+      }
+      return `<button class="b-cell ${off ? 'off' : ''} ${d === t0 ? 'td' : ''}" data-action="cell" data-date="${d}" data-cid="${h(c.id)}" aria-label="${h(c.code)} ${fmtYMD(d)} 記録${pts.length}件">${marks ? `<span class="b-marks">${marks}</span>` : ''}</button>`;
+    }).join('');
+    const levels = [];
+    const bars = ce.filter(e => e.type === 'cond').sort((a, b2) => a.date.localeCompare(b2.date)).map(e => {
+      const en = endFor(e, c.id) || '9999-12-31';
+      if (!overlaps(e.date, en, start, b.end)) return '';
+      const s = e.date < start ? start : e.date, f = en > b.end ? b.end : en;
+      let lv = 0; while (levels[lv] && levels[lv] >= s) lv++; levels[lv] = f;
+      if (lv > 1) return '';
+      return `<span class="b-bar ${lv ? 'l1' : ''} ${endFor(e, c.id) ? '' : 'open'}" style="left:${diff(start, s) * cw + 1}px;width:${(diff(s, f) + 1) * cw - 3}px">${h(condShort(e.cond))}</span>`;
+    }).join('');
+    return `<button class="b-name" data-action="open-colony" data-id="${h(c.id)}"><span class="c">${h(c.code)}</span><small>${h(spShort(c.species))}</small></button><div class="b-track">${cells}${bars}</div>`;
+  }).join('');
+  return head + `<div class="board-scroll"><div class="board" style="--cw:${cw}px;--n:${b.span}"><div class="b-corner">コロニー</div><div class="b-days">${dayHead}</div>${rows}</div></div>
+  <div class="legend"><span><span class="lb"></span>飼育条件の期間（右端が点線は継続中）</span><span>${cw >= 30 ? '飼＝飼育　実＝実験　保＝保存　メ＝メモ' : '■＝記録あり'}</span><span>日付を押すと、その日の全コロニーの記録を表示します。</span></div>`;
+}
+
+/* ---------- report ---------- */
+function exRange(){
+  const ex = S.ex, t0 = today(), d = parse(t0);
+  if (ex.mode === 'colony') return [ex.from, ex.to];
+  switch (ex.preset) {
+    case 'today': return [t0, t0];
+    case 'yesterday': return [addDays(t0, -1), addDays(t0, -1)];
+    case 'week': { const s = addDays(t0, -((d.getDay() + 6) % 7)); return [s, addDays(s, 6)]; }
+    case 'month': return [t0.slice(0, 8) + '01', ds(new Date(d.getFullYear(), d.getMonth() + 1, 0))];
+    case 'lastmonth': return [ds(new Date(d.getFullYear(), d.getMonth() - 1, 1)), ds(new Date(d.getFullYear(), d.getMonth(), 0))];
+    default: return [ex.from, ex.to];
+  }
+}
+function rowContent(e){
+  const sum = summary(e), txt = (e.text || '').replace(/\s+/g, ' ').trim();
+  const s = sum && txt ? `${sum} — ${txt}` : (sum || txt);
+  return S.ex.detail === 'sum' ? trunc(s, 80) : s;
+}
+function condTable(rows){
+  if (!rows.length) return '';
+  const withCodes = rows[0].codes !== undefined;
+  return `<table><thead><tr><th>期間</th>${withCodes ? '<th>コロニー</th>' : ''}<th>場所</th><th>温度</th><th>明暗・湿度</th></tr></thead><tbody>${rows.map(r => {
+    const c = r.e.cond || {};
+    const extra = [c.light, c.humid ? '湿度 ' + c.humid : ''].filter(Boolean).join(' / ');
+    const note = S.ex.detail === 'full' && r.e.text ? `<div class="x">${h(r.e.text)}</div>` : '';
+    return `<tr><td class="d">${fmtYMD(r.s)} → ${r.en ? fmtYMD(r.en) : '継続中'}</td>${withCodes ? `<td class="c">${h(r.codes)}</td>` : ''}<td>${h(c.place || '—')}</td><td>${h(tempText(c.temp) || '—')}</td><td>${h(extra || '—')}${note}</td></tr>`;
+  }).join('')}</tbody></table>`;
+}
+function buildReport(){
+  const ex = S.ex, [from, to] = exRange(), types = ex.types, all = [...S.entries.values()];
+  let html = '', text = '', rowsN = 0, chars = 0;
+  const rangeLabel = from || to ? `${from ? fmtYMD(from) : '最初'} 〜 ${to ? fmtYMD(to) : '最新'}` : '全期間';
+  const count = s => { rowsN++; chars += s.length; };
+  if (ex.mode === 'colony') {
+    const cols = ex.colonies.map(colonyOf).filter(Boolean);
+    html += `<h1>コロニー飼育記録</h1><div class="rmeta">${rangeLabel}・${cols.length}コロニー</div>`;
+    text += `コロニー飼育記録 ${rangeLabel}\n`;
+    if (!cols.length) html += `<p class="none">コロニーを選んでください。</p>`;
+    for (const c of cols) {
+      const o = c.origin || {};
+      html += `<h2><span>${h(c.code)}</span><span class="s">${h(c.species || '')}</span></h2>
+        <div class="info">由来: ${h([o.how, o.place, o.by].filter(Boolean).join('・') || '—')}　入手日: ${h(fmtYMD(o.date) || '—')}　状態: ${c.status === 'ended' ? '終了 ' + h(fmtYMD(c.endDate)) + (c.endReason ? '（' + h(c.endReason) + '）' : '') : '飼育中'}</div>`;
+      text += `\n■ ${c.code} ${c.species || ''}\n由来: ${[o.how, o.place, o.by].filter(Boolean).join('・')} 入手日: ${fmtYMD(o.date)}\n`;
+      rowsN += 3;
+      const conds = types.includes('cond') ? all.filter(e => e.type === 'cond' && e.colonies.includes(c.id) && overlaps(e.date, endFor(e, c.id), from, to)).sort((a, b) => a.date.localeCompare(b.date)).map(e => ({e, s:e.date, en:endFor(e, c.id)})) : [];
+      if (conds.length) {
+        html += `<h3>飼育条件の推移</h3>` + condTable(conds);
+        conds.forEach(r => { count(condText(r.e.cond)); text += `  [条件] ${fmtYMD(r.s)}→${r.en ? fmtYMD(r.en) : '継続中'} ${condText(r.e.cond)}\n`; });
+        rowsN += 2;
+      }
+      const ev = all.filter(e => e.type !== 'cond' && types.includes(e.type) && e.colonies.includes(c.id) && overlaps(e.date, e.date, from, to)).sort((a, b) => a.date.localeCompare(b.date) || (a.createdAt || 0) - (b.createdAt || 0));
+      if (ev.length) {
+        html += `<h3>記録</h3><table><thead><tr><th>日付</th><th>種別</th><th>内容</th></tr></thead><tbody>`;
+        let prev = '';
+        for (const e of ev) {
+          const s = rowContent(e);
+          html += `<tr class="${e.date === prev ? 'cont' : ''}"><td class="d">${fmtYMD(e.date)}</td><td class="t"><span class="tg">${TYPES[e.type].label}</span></td><td>${h(s)}</td></tr>`;
+          text += `  ${fmtYMD(e.date)} [${TYPES[e.type].label}] ${s}\n`;
+          prev = e.date; count(s);
+        }
+        html += `</tbody></table>`; rowsN += 2;
+      }
+      if (!conds.length && !ev.length) html += `<p class="none">この範囲の記録はありません。</p>`;
+    }
+  } else {
+    const sel = ex.colonies, inSel = e => !sel.length || e.colonies.some(c => sel.includes(c));
+    const title = from === to && from ? `${fmtYMD(from)}（${dow(from)}）の記録` : `記録 ${rangeLabel}`;
+    html += `<h1>${title}</h1><div class="rmeta">${sel.length ? sel.map(codeOf).map(h).join('、') : '全コロニー'}</div>`;
+    text += `${title}\n`;
+    if (types.includes('cond')) {
+      const groups = [];
+      for (const e of all.filter(e => e.type === 'cond' && inSel(e)).sort((a, b) => a.date.localeCompare(b.date))) {
+        const byEnd = new Map();
+        const cids = e.colonies.length ? e.colonies.filter(c => !sel.length || sel.includes(c)) : [null];
+        for (const c of cids) { const en = c ? endFor(e, c) : e.end; if (!overlaps(e.date, en, from, to)) continue; const k = en || ''; if (!byEnd.has(k)) byEnd.set(k, []); byEnd.get(k).push(c ? codeOf(c) : '全体'); }
+        for (const [k, codes] of byEnd) groups.push({e, s:e.date, en:k || null, codes:codes.join(', ')});
+      }
+      if (groups.length) {
+        html += `<h3>この期間の飼育条件</h3>` + condTable(groups);
+        groups.forEach(r => { count(r.codes + condText(r.e.cond)); text += `[条件] ${r.codes} ${fmtYMD(r.s)}→${r.en ? fmtYMD(r.en) : '継続中'} ${condText(r.e.cond)}\n`; });
+        rowsN += 2;
+      }
+    }
+    const ev = all.filter(e => e.type !== 'cond' && types.includes(e.type) && inSel(e) && overlaps(e.date, e.date, from, to)).sort((a, b) => a.date.localeCompare(b.date) || (a.createdAt || 0) - (b.createdAt || 0));
+    if (ev.length) {
+      html += `<h3>記録</h3><table><thead><tr><th>日付</th><th>コロニー</th><th>種別</th><th>内容</th></tr></thead><tbody>`;
+      let prev = '';
+      for (const e of ev) {
+        const s = rowContent(e), codes = e.colonies.length ? e.colonies.map(codeOf).join(', ') : '全体';
+        html += `<tr class="${e.date === prev ? 'cont' : ''}"><td class="d">${fmtYMD(e.date)}</td><td class="c">${h(codes)}</td><td class="t"><span class="tg">${TYPES[e.type].label}</span></td><td>${h(s)}</td></tr>`;
+        text += `${fmtYMD(e.date)} ${codes} [${TYPES[e.type].label}] ${s}\n`;
+        prev = e.date; count(s + codes);
+      }
+      html += `</tbody></table>`;
+    } else html += `<p class="none">この範囲の記録はありません。</p>`;
+  }
+  html += `<div class="foot"><span>Nestbook</span><span>出力 ${fmtYMD(today())}</span></div>`;
+  const lines = rowsN + Math.ceil(chars / (ex.paper === 'a4' ? 62 : 44));
+  return {html, text, pages:Math.max(1, Math.ceil(lines / (ex.paper === 'a4' ? 50 : 44)))};
+}
+function reportDoc(r){
+  const css = [...document.styleSheets].flatMap(s => { try { return [...s.cssRules]; } catch { return []; } }).map(x => x.cssText).filter(t => t.startsWith('.rp')).join('\n');
+  const w = S.ex.paper === 'a4' ? '186mm' : '150mm';
+  return `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nestbook 記録 ${today()}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap">
+<style>@page{size:A4;margin:12mm}body{margin:0;background:#e6e6e6}.sheet{background:#fff;width:${w};margin:16px auto;padding:10mm;box-shadow:0 1px 6px rgba(0,0,0,.15)}.bar{max-width:${w};margin:16px auto 0;font:14px "Hiragino Sans","Noto Sans JP",sans-serif;display:flex;gap:12px;align-items:center}.bar button{font:inherit;font-weight:700;min-height:40px;padding:0 16px;border:1px solid #8c4d0a;background:#8c4d0a;color:#fff;cursor:pointer}
+@media print{body{background:#fff}.bar{display:none}.sheet{margin:0;box-shadow:none;padding:0}}
+${css}</style></head><body><div class="bar"><button onclick="window.print()">印刷</button><span>${S.ex.paper === 'a4' ? 'A4' : 'ノート貼付用（幅150mm）'}・約${r.pages}ページ</span></div><div class="sheet rp">${r.html}</div></body></html>`;
+}
+
+/* ---------- view: export ---------- */
+function viewExport(){
+  const ex = S.ex;
+  const cols = [...S.colonies.values()].sort((a, b) => (a.status === 'ended') - (b.status === 'ended') || byCode(a, b));
+  if (ex.mode === 'colony' && !ex.colonies.length && cols.length) ex.colonies = [cols[0].id];
+  const [from, to] = exRange();
+  const r = buildReport();
+  const nSample = [...S.colonies.values()].filter(c => c.sample).length + [...S.entries.values()].filter(e => e.sample).length;
+  return `${modeNotice()}<div class="page-heading"><h1>印刷・書き出し</h1></div>
+  <section class="panel no-print" style="border-top:0;padding-top:0">
+    <div class="group"><span class="field-caption">まとめ方</span><div class="segmented tall"><button data-action="ex-mode" data-v="colony" aria-pressed="${ex.mode === 'colony'}">コロニーごとの履歴</button><button data-action="ex-mode" data-v="range" aria-pressed="${ex.mode === 'range'}">日付・期間で全コロニー</button></div></div>
+    ${ex.mode === 'range' ? `<div class="group"><span class="field-caption">期間</span><div class="segmented">${[['today','今日'],['yesterday','昨日'],['week','今週'],['month','今月'],['lastmonth','先月'],['custom','日付を指定']].map(([v, l]) => `<button data-action="ex-preset" data-v="${v}" aria-pressed="${ex.preset === v}">${l}</button>`).join('')}</div>${ex.preset !== 'custom' ? `<p class="micro">${fmtYMD(from)} 〜 ${fmtYMD(to)}</p>` : ''}</div>` : ''}
+    ${ex.mode === 'colony' || ex.preset === 'custom' ? `<div class="form-grid"><label class="field stack">開始日${ex.mode === 'colony' ? '<span class="field-hint">空欄なら最初の記録から</span>' : ''}<input type="date" id="exf" value="${h(ex.from)}" data-input="exf"></label><label class="field stack">終了日${ex.mode === 'colony' ? '<span class="field-hint">空欄なら最新の記録まで</span>' : ''}<input type="date" id="ext" value="${h(ex.to)}" data-input="ext"></label></div>` : ''}
+    <div class="group"><span class="field-caption">${ex.mode === 'colony' ? 'コロニー（複数選べます）' : 'コロニー（選ばなければ全コロニー）'}</span><div class="toggles">${cols.map(c => `<button class="toggle" data-action="ex-col" data-id="${h(c.id)}" aria-pressed="${ex.colonies.includes(c.id)}">${h(c.code)}</button>`).join('') || '<span class="micro">コロニーがまだありません。</span>'}</div></div>
+    <div class="group"><span class="field-caption">含める種別</span><div class="toggles">${TYPE_KEYS.map(k => `<button class="toggle" data-action="ex-type" data-v="${k}" aria-pressed="${ex.types.includes(k)}">${TYPES[k].label}</button>`).join('')}</div></div>
+    <div class="form-grid"><div class="group"><span class="field-caption">用紙</span><div class="segmented"><button data-action="ex-paper" data-v="a4" aria-pressed="${ex.paper === 'a4'}">A4</button><button data-action="ex-paper" data-v="note" aria-pressed="${ex.paper === 'note'}">ノート貼付用（幅150mm）</button></div></div>
+    <div class="group"><span class="field-caption">内容</span><div class="segmented"><button data-action="ex-detail" data-v="sum" aria-pressed="${ex.detail === 'sum'}">1行に要約</button><button data-action="ex-detail" data-v="full" aria-pressed="${ex.detail === 'full'}">全文</button></div></div></div>
+    <p class="micro" style="margin:0">飼育条件は日ごとに書かず、期間を1行にまとめて出力します。</p>
+  </section>
+  <div class="section-head no-print"><h2 style="font-size:var(--text-lg)">プレビュー</h2><span class="micro" style="margin:0">約${r.pages}ページ（${ex.paper === 'a4' ? 'A4' : 'ノート貼付用'}）</span></div>
+  <div class="preview-wrap"><div class="preview-paper rp ${ex.paper === 'note' ? 'note' : ''}">${r.html}</div></div>
+  <div class="actions no-print" style="margin-top:14px"><button class="button" data-action="print">印刷</button><button class="button secondary" data-action="save-report">${ICON.down}HTMLファイルで保存</button><button class="button secondary" data-action="copy-report">文字としてコピー</button></div>
+  <p class="micro no-print">「印刷」でプレビューの内容だけを印刷します。PDFにするときは、印刷画面の送信先で「PDFに保存」を選んでください。</p>
+  <section class="panel no-print" style="margin-top:28px"><h2>バックアップ</h2>
+    <p class="micro" style="margin:0 0 12px">いまの記録はコロニー${S.colonies.size}件・記録${S.entries.size}件です。</p>
+    <div class="actions"><button class="button secondary" data-action="save-csv">CSVで保存</button><button class="button secondary" data-action="save-json">JSONで保存</button>
+    ${canWrite() ? `<label class="button secondary" style="position:relative;overflow:hidden">JSONから復元<input type="file" accept=".json,application/json" id="impfile" data-input="impfile" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label>` : ''}</div>
+    <p class="micro">CSVは表計算ソフトで開くためのものです。JSONはこの画面の「JSONから復元」で読み込めます。</p>
+    ${S.importData ? `<div class="notice" style="margin-top:12px"><span>コロニー${S.importData.colonies.length}件・記録${S.importData.entries.length}件を読み込みます。同じIDのものは、ファイルの内容で上書きされます。</span><span class="actions"><button class="button small secondary" data-action="imp-cancel">やめる</button><button class="button small" data-action="imp-go">読み込む</button></span></div>` : ''}
+    ${nSample && canWrite() ? `<div class="actions" style="margin-top:12px"><button class="button small ${S.armSample ? 'danger armed' : 'danger'}" data-action="del-samples">${S.armSample ? `もう一度押すとサンプル${nSample}件を削除します` : 'サンプルを削除'}</button></div>` : ''}
+  </section>`;
+}
+
+/* ---------- view: settings ---------- */
+function viewSettings(){
+  const st = S.setup, s = S.sync, connected = S.mode === 'sheet';
+  let status;
+  if (!connected) status = ['warn', '保存先が未設定です。'];
+  else if (s.state === 'synced') status = ['ok', `スプレッドシートと同期しています（最終同期 ${hm(s.last)}）。`];
+  else if (s.state === 'error' || s.state === 'offline') status = ['warn', syncErrText(s.error)];
+  else status = ['', 'スプレッドシートに接続しています。'];
+  const fileProto = location.protocol === 'file:';
+  return `<div class="page-heading"><h1>設定</h1></div>
+  <section class="panel" style="border-top:0;padding-top:0">
+    <h2>保存先（Googleスプレッドシート）</h2>
+    <p class="status-line ${status[0]}">${h(status[1])}</p>
+    ${st.fromLink ? `<div class="notice"><span>リンクから接続先を読み込みました。内容を確かめて「接続を確かめて保存」を押してください。</span></div>` : ''}
+    <label class="field stack">ウェブアプリのURL<span class="field-hint">Apps Script をデプロイしたときに表示される、…/exec で終わるURL</span><input type="url" id="s-url" value="${h(st.url)}" data-input="s-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false"></label>
+    <label class="field stack">合言葉<span class="field-hint">Code.gs の NESTBOOK_KEY に書いたもの</span><span class="key-line"><input type="${st.show ? 'text' : 'password'}" id="s-key" value="${h(st.key)}" data-input="s-key" autocomplete="off" spellcheck="false"><button class="button secondary" data-action="s-show" aria-pressed="${st.show}">${st.show ? '隠す' : '表示'}</button></span></label>
+    ${st.msg ? `<p class="${st.msgKind === 'error' ? 'field-error' : 'micro'}" role="status" style="margin:-4px 0 12px">${h(st.msg)}</p>` : ''}
+    <div class="actions"><button class="button" data-action="s-save" ${st.checking ? 'disabled aria-busy="true"' : ''}>${st.checking ? '確かめています…' : '接続を確かめて保存'}</button>${connected ? `<button class="button secondary" data-action="s-sync">今すぐ同期</button>` : ''}</div>
+    ${connected ? `<p class="micro">この端末で未送信の記録：${s.pending}件。記録はこの端末にも控えてあるので、圏外でも書けます。つながると自動で送ります。</p>` : ''}
+  </section>
+  <section class="panel">
+    <h2>ほかの端末でも使う</h2>
+    <p>スマホやほかのパソコンでは、このページを開いて同じURLと合言葉を入れます。下のリンクを使うと入力を省けます。</p>
+    ${fileProto ? `<p class="micro">このページはパソコンのファイルとして開かれているため、リンクはスマホでは開けません。GitHub Pages などに置いたページから作ってください。</p>` : ''}
+    <div class="actions"><button class="button secondary" data-action="s-link" ${connected ? '' : 'disabled'}>設定用リンクをコピー</button></div>
+    ${connected ? '' : '<p class="micro">接続を保存すると作れます。</p>'}
+    ${st.link ? `<label class="field stack" style="margin-top:10px">設定用リンク<input type="text" id="s-linkbox" value="${h(st.link)}" readonly></label>` : ''}
+    <p class="micro">リンクには合言葉が入っています。自分宛てのメールやメモアプリなど、自分だけが見る場所に送ってください。</p>
+  </section>
+  ${connected ? `<section class="panel">
+    <h2>この端末の接続を解除</h2>
+    <p class="micro" style="margin:0 0 10px">この端末に保存した接続先と記録の控えを消します。スプレッドシートの記録はそのまま残ります。${s.pending ? `未送信の${s.pending}件は失われます。` : ''}</p>
+    <button class="button small danger ${st.armDisconnect ? 'armed' : ''}" data-action="s-disconnect">${st.armDisconnect ? 'もう一度押すと解除します' : '接続を解除'}</button>
+  </section>` : ''}`;
+}
+async function saveSettings(){
+  const st = S.setup;
+  const url = st.url.trim(), key = st.key.trim();
+  if (!/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(url) && !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(url)) { st.msg = 'URLは https://script.google.com/macros/s/…/exec の形で入れてください。'; st.msgKind = 'error'; renderAll(); return; }
+  if (key.length < 8) { st.msg = '合言葉は8文字以上です。Code.gs の NESTBOOK_KEY と同じものを入れてください。'; st.msgKind = 'error'; renderAll(); return; }
+  st.checking = true; st.msg = ''; renderAll();
+  try {
+    await callScript({url, key}, {action:'ping'});
+    lsSet(CFG_KEY, {url, key});
+    st.url = url; st.key = key; st.checking = false; st.fromLink = false; st.link = '';
+    st.msg = '接続できました。記録はこのスプレッドシートに保存されます。'; st.msgKind = '';
+    connect({url, key});
+    toast('保存先のスプレッドシートに接続しました。');
+  } catch (e) {
+    st.checking = false; st.msg = '接続できませんでした。' + syncErrText(e.code); st.msgKind = 'error';
+  }
+  renderAll();
+}
+
+/* ---------- drawer ---------- */
+let F = null, G = null, sheetKind = null, detailId = null, armDel = false, dayCtx = null;
+function openSheet(kind){ sheetKind = kind; renderSheet(true); }
+function closeSheet(){
+  sheetKind = null; F = null; G = null; $('#layer').innerHTML = ''; document.body.style.overflow = '';
+  document.querySelectorAll('.item-row.is-current').forEach(r => r.classList.remove('is-current'));
+}
+function renderSheet(first){
+  const layer = $('#layer');
+  if (!sheetKind) { layer.innerHTML = ''; return; }
+  const ae = document.activeElement, aid = ae && ae.closest && ae.closest('#layer') ? ae.id : null;
+  const sel = ae && 'selectionStart' in ae ? [ae.selectionStart, ae.selectionEnd] : null;
+  const scroll = first ? 0 : ($('.drawer-body', layer)?.scrollTop || 0);
+  const s = ({entry:sheetEntry, colony:sheetColony, detail:sheetDetail, day:sheetDay})[sheetKind]();
+  layer.innerHTML = `<div class="scrim" data-action="close"></div><div class="drawer" role="dialog" aria-modal="true" aria-label="${h(s.title)}">
+    <div class="drawer-bar"><h2>${h(s.title)}</h2><button class="icon-button" data-action="close" aria-label="閉じる（Esc）">${ICON.x}</button></div>
+    <div class="drawer-body">${s.body}</div>${s.foot ? `<div class="save-bar">${s.foot}</div>` : ''}</div>`;
+  document.body.style.overflow = 'hidden';
+  const b = $('.drawer-body', layer); if (b) b.scrollTop = scroll;
+  if (aid) { const n = document.getElementById(aid); if (n) { n.focus({preventScroll:true}); if (sel && n.setSelectionRange) try { n.setSelectionRange(sel[0], sel[1]); } catch {} } }
+  else if (first) $('.drawer .icon-button', layer)?.focus({preventScroll:true});
+}
+
+/* entry form */
+function blankForm(){
+  const last = lsGet('nestbook-last', {});
+  const type = last.type && TYPES[last.type] ? last.type : 'care';
+  const cols = (last.colonies || []).filter(id => colonyOf(id) && colonyOf(id).status !== 'ended');
+  return {editId:null, type, colonies:cols, date:today(), period:type === 'cond', endMode:'open', endDate:'', text:'', tags:[],
+    cond:{place:'', tempMode:'const', temp:'', steps:[{t:'25', h:'12', l:true}, {t:'20', h:'12', l:false}], light:'', humid:''},
+    exp:{method:'', agent:'', subjects:[]}, pres:{method:'', medium:'', scope:'part', subjects:[], where:''},
+    closePrev:true, endColony:true, pickerOpen:false, pickerQ:'', error:'', chipOrder:null};
+}
+function formFromEntry(e, asCopy){
+  const f = blankForm();
+  Object.assign(f, {editId:asCopy ? null : e.id, type:e.type, colonies:[...e.colonies], date:asCopy ? today() : e.date, period:!!e.period,
+    endMode:e.end && !asCopy ? 'date' : 'open', endDate:asCopy ? '' : (e.end || ''), text:e.text || '', tags:[...(e.tags || [])]});
+  if (e.cond) { const c = e.cond; f.cond = {place:c.place || '', tempMode:c.temp?.mode === 'cycle' ? 'cycle' : 'const', temp:c.temp?.mode === 'const' ? String(c.temp.v ?? '') : '', steps:c.temp?.mode === 'cycle' ? c.temp.steps.map(s => ({t:String(s.t), h:String(s.h), l:s.l})) : f.cond.steps, light:c.light || '', humid:c.humid || ''}; }
+  if (e.exp) f.exp = clone(e.exp);
+  if (e.pres) f.pres = clone(e.pres);
+  f.closePrev = !!asCopy;
+  return f;
+}
+const toggleList = (list, cur, action) => list.map(v => `<button class="toggle" data-action="${action}" data-v="${h(v)}" aria-pressed="${Array.isArray(cur) ? cur.includes(v) : cur === v}">${h(v)}</button>`).join('');
+const pickList = (list, cur, action) => list.length ? `<div class="toggles" style="margin-top:6px">${list.map(v => `<button class="toggle" data-action="${action}" data-v="${h(v)}" aria-pressed="${cur === v}">${h(v)}</button>`).join('')}</div>` : '';
+function subjectsEditor(path, arr){
+  const used = arr.map(s => s.c);
+  return `<div class="toggles">${CASTES.map(c => `<button class="toggle" data-action="subj-toggle" data-path="${path}" data-v="${c}" aria-pressed="${used.includes(c)}">${c}</button>`).join('')}</div>
+  ${arr.length ? `<div class="subj">${arr.map((s, i) => `<div class="subj-row"><span>${h(s.c)}</span><div class="stepper"><button data-action="subj-step" data-path="${path}" data-i="${i}" data-d="-1" aria-label="${h(s.c)}を1減らす">−</button><input id="${path}-n-${i}" inputmode="numeric" placeholder="数" value="${h(s.n ?? '')}" data-bind="${path}.subjects.${i}.n" aria-label="${h(s.c)}の個体数"><button data-action="subj-step" data-path="${path}" data-i="${i}" data-d="1" aria-label="${h(s.c)}を1増やす">＋</button></div></div>`).join('')}</div><p class="micro">個体数は空欄のままでも保存できます。</p>` : ''}`;
+}
+const openCondsFor = (cols, date, exceptId) => [...S.entries.values()].filter(e => e.type === 'cond' && e.id !== exceptId && e.date <= date && cols.some(c => e.colonies.includes(c) && endFor(e, c) === null));
+function cycleLight(steps){
+  let L = 0, D = 0;
+  for (const s of steps) { const hh = parseFloat(s.h) || 0; if (s.l === true) L += hh; else if (s.l === false) D += hh; else return ''; }
+  return L + D ? `${L}L${D}D` : '';
+}
+function sheetEntry(){
+  const f = F, t0 = today();
+  if (!f.chipOrder) f.chipOrder = [...new Set([...f.colonies, ...recentColonies().slice(0, 8).map(c => c.id)])];
+  const shownIds = [...new Set([...f.chipOrder, ...f.colonies])].filter(id => colonyOf(id));
+  const pq = f.pickerQ.trim().toLowerCase();
+  const allCols = [...S.colonies.values()].sort((a, b) => (a.status === 'ended') - (b.status === 'ended') || b.code.localeCompare(a.code)).filter(c => !pq || (c.code + ' ' + c.species).toLowerCase().includes(pq));
+  const quick = [[t0, '今日'], [addDays(t0, -1), '昨日'], [addDays(t0, -2), '一昨日']];
+  let typeBody = '';
+  if (f.type === 'care') {
+    typeBody = `<div class="group"><span class="field-caption">作業（複数選べます）</span><div class="toggles">${toggleList(CARE_TAGS, f.tags, 'tag')}</div></div>`;
+  } else if (f.type === 'cond') {
+    const c = f.cond;
+    const places = [...new Set([...suggestions(e => e.cond?.place), 'インキュベーター', '室温'])].slice(0, 6);
+    const total = c.steps.reduce((a, s) => a + (parseFloat(s.h) || 0), 0);
+    typeBody = `<div class="sub-box">
+      <label class="field stack">場所・容器<input type="text" id="c-place" value="${h(c.place)}" data-bind="cond.place" placeholder="例：インキュベーターA 上段"></label>
+      <div style="margin:-10px 0 16px">${pickList(places, c.place, 'cond-place').replace('margin-top:6px', 'margin-top:0')}</div>
+      <div class="group"><span class="field-caption">温度</span><div class="segmented" style="margin-bottom:8px"><button data-action="temp-mode" data-v="const" aria-pressed="${c.tempMode === 'const'}">一定</button><button data-action="temp-mode" data-v="cycle" aria-pressed="${c.tempMode === 'cycle'}">日周サイクル</button></div>
+      ${c.tempMode === 'const'
+        ? `<div class="step"><input class="num" id="c-temp" inputmode="decimal" value="${h(c.temp)}" data-bind="cond.temp" placeholder="25" aria-label="温度"><span class="unit">℃</span><div class="toggles">${toggleList(['20', '23', '25', '28'], c.temp, 'cond-temp')}</div></div>`
+        : `<div class="steps">${c.steps.map((s, i) => `<div class="step"><input class="num" id="st-t-${i}" inputmode="decimal" value="${h(s.t)}" data-bind="cond.steps.${i}.t" aria-label="${i + 1}段目の温度"><span class="unit">℃で</span><input class="num" id="st-h-${i}" inputmode="decimal" value="${h(s.h)}" data-bind="cond.steps.${i}.h" aria-label="${i + 1}段目の時間"><span class="unit">時間</span><div class="segmented"><button data-action="step-light" data-i="${i}" data-v="1" aria-pressed="${s.l === true}">明</button><button data-action="step-light" data-i="${i}" data-v="0" aria-pressed="${s.l === false}">暗</button></div>${c.steps.length > 1 ? `<button class="icon-button" data-action="step-del" data-i="${i}" aria-label="${i + 1}段目を削除">${ICON.x}</button>` : ''}</div>`).join('')}
+          <div class="step"><button class="button small secondary" data-action="step-add">段階を追加</button><span class="micro" style="margin:0">合計${total}時間${total !== 24 ? '（24時間になっていません）' : ''}</span></div></div>`}</div>
+      <label class="field stack">明暗<input type="text" id="c-light" value="${h(c.light)}" data-bind="cond.light" placeholder="${c.tempMode === 'cycle' ? h(cycleLight(c.steps) || '14L10D') + '（空欄なら段階から自動）' : '例：14L10D'}"></label>
+      <div style="margin:-10px 0 16px">${pickList(LIGHTS, c.light, 'cond-light').replace('margin-top:6px', 'margin-top:0')}</div>
+      <label class="field stack" style="margin-bottom:4px">湿度など<input type="text" id="c-humid" value="${h(c.humid)}" data-bind="cond.humid" placeholder="例：60%"></label></div>`;
+  } else if (f.type === 'exp') {
+    typeBody = `<div class="group"><span class="field-caption">内容</span><div class="toggles">${toggleList(EXP_METHODS, f.exp.method, 'exp-method')}</div></div>
+      <label class="field stack">薬品・処理条件など<input type="text" id="x-agent" value="${h(f.exp.agent)}" data-bind="exp.agent" placeholder="例：メトプレン 1 µg/µL 局所塗布"></label>
+      <div style="margin:-10px 0 16px">${pickList(suggestions(e => e.exp?.agent, 5), f.exp.agent, 'exp-agent')}</div>
+      <div class="group"><span class="field-caption">使った個体</span>${subjectsEditor('exp', f.exp.subjects)}</div>`;
+  } else if (f.type === 'pres') {
+    const media = [...new Set([...suggestions(e => e.pres?.medium, 4), ...MEDIA])].slice(0, 6);
+    typeBody = `<div class="group"><span class="field-caption">方法</span><div class="toggles">${toggleList(PRES_METHODS, f.pres.method, 'pres-method')}</div></div>
+      ${f.pres.method === '液浸' || f.pres.medium ? `<label class="field stack">液<input type="text" id="p-med" value="${h(f.pres.medium)}" data-bind="pres.medium" placeholder="例：99% EtOH"></label><div style="margin:-10px 0 16px">${pickList(media, f.pres.medium, 'pres-medium')}</div>` : ''}
+      <div class="group"><span class="field-caption">範囲</span><div class="segmented"><button data-action="pres-scope" data-v="part" aria-pressed="${f.pres.scope !== 'all'}">一部の個体</button><button data-action="pres-scope" data-v="all" aria-pressed="${f.pres.scope === 'all'}">コロニー全部</button></div>
+      ${f.pres.scope === 'all' ? `<div style="margin-top:6px"><label class="check"><input type="checkbox" id="p-endcol" data-input="endColony" ${f.endColony ? 'checked' : ''}>選んだコロニーをこの日で「終了」にする</label></div>` : ''}</div>
+      <div class="group"><span class="field-caption">対象</span>${subjectsEditor('pres', f.pres.subjects)}</div>
+      <label class="field stack">保管場所<input type="text" id="p-where" value="${h(f.pres.where)}" data-bind="pres.where" placeholder="例：−80℃フリーザー B-3"></label>
+      <div style="margin:-10px 0 16px">${pickList(suggestions(e => e.pres?.where, 4), f.pres.where, 'pres-where')}</div>`;
+  }
+  const prevOpen = f.type === 'cond' && !f.editId && f.colonies.length ? openCondsFor(f.colonies, f.date, null) : [];
+  const body = `
+    <div class="group"><span class="field-caption">種別</span><div class="segmented tall fill" style="--n:5">${TYPE_KEYS.map(k => `<button data-action="set-type" data-v="${k}" aria-pressed="${f.type === k}">${TYPES[k].label}</button>`).join('')}</div></div>
+    <div class="group"><span class="field-caption">コロニー${f.type === 'note' ? '<span class="field-hint">　選ばなければ全体へのメモ</span>' : '<span class="field-hint">　複数選べます</span>'}</span>
+      <div class="toggles">${shownIds.map(id => { const c = colonyOf(id); return `<button class="toggle" data-action="pick-col" data-id="${h(id)}" aria-pressed="${f.colonies.includes(id)}">${h(c.code)}<small>${h(spShort(c.species))}</small></button>`; }).join('')}
+      <button class="pick" data-action="picker" aria-expanded="${f.pickerOpen}">${f.pickerOpen ? '一覧を閉じる' : '一覧から選ぶ'}</button>${canWrite() ? '<button class="pick" data-action="new-colony-inline">コロニーを登録</button>' : ''}</div>
+      ${f.pickerOpen ? `<input type="search" id="pq" style="margin-top:8px;width:100%" placeholder="ID・種名で絞り込み" value="${h(f.pickerQ)}" data-input="pq" autocomplete="off"><div class="picker-list">${allCols.map(c => `<label><input type="checkbox" data-action="pick-col" data-id="${h(c.id)}" ${f.colonies.includes(c.id) ? 'checked' : ''}><b>${h(c.code)}</b><small>${h(c.species || '')}${c.status === 'ended' ? '・終了' : ''}</small></label>`).join('') || '<label>該当するコロニーはありません</label>'}</div>` : ''}
+    </div>
+    <div class="group"><span class="field-caption">${f.period ? '開始日' : '日付'}</span><div class="step"><div class="segmented tall">${quick.map(([d, l]) => `<button data-action="set-date" data-v="${d}" aria-pressed="${f.date === d}">${l}</button>`).join('')}</div><input type="date" id="f-date" value="${h(f.date)}" data-bind="date" aria-label="日付を選ぶ"></div>
+      ${f.date > t0 ? '<p class="micro">未来の日付になっています。</p>' : ''}</div>
+    <div class="group"><label class="check"><input type="checkbox" id="f-period" data-input="period" ${f.period ? 'checked' : ''}>期間として記録する</label>
+      ${f.period ? `<div class="step" style="margin-top:6px"><span class="field-caption" style="margin:0">終了日</span><div class="segmented"><button data-action="end-mode" data-v="open" aria-pressed="${f.endMode === 'open'}">未定（継続中）</button><button data-action="end-mode" data-v="date" aria-pressed="${f.endMode === 'date'}">日付を指定</button></div>${f.endMode === 'date' ? `<input type="date" id="f-end" value="${h(f.endDate)}" data-bind="endDate" min="${h(f.date)}" aria-label="終了日">` : ''}</div>` : ''}</div>
+    ${typeBody}
+    ${prevOpen.length ? `<div class="group"><label class="check"><input type="checkbox" id="f-close" data-input="closePrev" ${f.closePrev ? 'checked' : ''}>継続中の飼育条件（${h(prevOpen.map(e => condShort(e.cond) || '条件').join('、'))}）をこの日で終了する</label></div>` : ''}
+    <label class="field stack">${f.type === 'note' ? '内容' : 'メモ'}<textarea id="f-text" data-bind="text" placeholder="${f.type === 'note' ? '観察したこと・気づいたこと' : '補足があれば'}">${h(f.text)}</textarea></label>
+    ${f.error ? `<p class="field-error" role="alert">${h(f.error)}</p>` : ''}`;
+  return {title:f.editId ? '記録を編集' : '記録を追加', body, foot:`<button class="button" data-action="save-entry">${f.editId ? '変更を保存' : '記録を保存'}</button>`};
+}
+async function saveEntry(){
+  const f = F;
+  const num = v => { const n = parseFloat(String(v).replace(/[^\d.\-]/g, '')); return isNaN(n) ? '' : n; };
+  const fail = m => { f.error = m; renderSheet(); const b = $('.drawer-body'); if (b) b.scrollTop = b.scrollHeight; };
+  if (f.type !== 'note' && !f.colonies.length) return fail('コロニーを1つ以上選んでください。');
+  if (!isDate(f.date)) return fail('日付を入れてください。');
+  if (f.period && f.endMode === 'date' && (!isDate(f.endDate) || f.endDate < f.date)) return fail('終了日は開始日と同じか、それより後の日付にしてください。');
+  const old = f.editId ? S.entries.get(f.editId) : null, now = Date.now();
+  const e = {id:f.editId || uid(), type:f.type, colonies:f.colonies, date:f.date, period:!!f.period,
+    end:f.period && f.endMode === 'date' ? f.endDate : null, ends:old && old.period && f.period ? clone(old.ends || {}) : {},
+    text:f.text.trim(), tags:f.type === 'care' ? f.tags : [], createdAt:old?.createdAt || now, updatedAt:now};
+  if (old?.sample) e.sample = true;
+  if (e.end) e.ends = {};
+  if (f.type === 'cond') {
+    const c = f.cond;
+    const temp = c.tempMode === 'cycle' ? {mode:'cycle', steps:c.steps.filter(s => s.t !== '' && s.h !== '').map(s => ({t:num(s.t), h:num(s.h), l:s.l}))} : {mode:'const', v:num(c.temp)};
+    e.cond = {place:c.place.trim(), temp, light:c.light.trim() || (c.tempMode === 'cycle' ? cycleLight(c.steps) : ''), humid:c.humid.trim()};
+    if (!e.cond.place && !tempText(temp) && !e.cond.light && !e.cond.humid && !e.text) return fail('場所・温度・明暗・湿度のどれかか、メモを入れてください。');
+  }
+  if (f.type === 'exp') e.exp = {method:f.exp.method, agent:f.exp.agent.trim(), subjects:f.exp.subjects.map(s => ({c:s.c, n:num(s.n)}))};
+  if (f.type === 'pres') e.pres = {method:f.pres.method, medium:f.pres.medium.trim(), scope:f.pres.scope, subjects:f.pres.subjects.map(s => ({c:s.c, n:num(s.n)})), where:f.pres.where.trim()};
+  if (f.type === 'care' && !e.tags.length && !e.text) return fail('作業を選ぶか、メモを入れてください。');
+  if (f.type === 'note' && !e.text) return fail('内容を入れてください。');
+  const prev = f.type === 'cond' && !f.editId && f.closePrev ? openCondsFor(f.colonies, f.date, e.id) : [];
+  const presAll = f.type === 'pres' && f.pres.scope === 'all' && f.endColony;
+  lsSet('nestbook-last', {type:f.type, colonies:f.colonies});
+  const editing = !!f.editId;
+  closeSheet();
+  if (!(await put('entries', e))) return;
+  for (const p of prev) {
+    const u = clone(p); u.ends = u.ends || {};
+    for (const c of f.colonies) if (u.colonies.includes(c) && endFor(u, c) === null) u.ends[c] = f.date;
+    u.updatedAt = Date.now();
+    await put('entries', u);
+  }
+  const ended = [];
+  if (presAll) for (const cid of f.colonies) {
+    const c = colonyOf(cid); if (!c || c.status === 'ended') continue;
+    const u = clone(c); u.status = 'ended'; u.endDate = f.date; u.endReason = `${e.pres.method || '保存'}（全個体）`; u.updatedAt = Date.now();
+    if (await put('colonies', u)) ended.push(c.code);
+  }
+  const who = e.colonies.length ? e.colonies.map(codeOf).join('・') : '全体';
+  toast(`${who}の${TYPES[e.type].label}を${editing ? '更新' : '保存'}しました（${fmtYMD(e.date)}）。` + (prev.length ? `それまでの飼育条件${prev.length}件をこの日で終了しました。` : '') + (ended.length ? `${ended.join('・')}を終了にしました。` : ''));
+}
+
+/* colony form */
+function blankColony(){ const t0 = today(); return {editId:null, code:nextCode(t0), species:'', how:'採集', date:t0, place:'', by:'', notes:'', status:'active', endDate:'', endReason:'', error:'', armDelete:false, returnToEntry:false}; }
+function sheetColony(){
+  const g = G;
+  const species = [...new Set([...S.colonies.values()].map(c => c.species).filter(Boolean))];
+  const places = [...new Set([...S.colonies.values()].map(c => c.origin?.place).filter(Boolean))].slice(0, 20);
+  const dup = [...S.colonies.values()].some(c => c.code === g.code.trim() && c.id !== g.editId);
+  const body = `
+  <label class="field stack">ID<span class="field-hint">入手日から作った番号です。変えてもかまいません。</span><input type="text" id="g-code" value="${h(g.code)}" data-bind="code" autocomplete="off" placeholder="20261130-04"></label>
+  ${dup ? '<p class="field-error" style="margin-top:-10px">このIDはほかのコロニーで使われています。</p>' : ''}
+  <label class="field stack">種名<input type="text" id="g-sp" value="${h(g.species)}" data-bind="species" list="splist" placeholder="例：Camponotus japonicus（クロオオアリ）" autocomplete="off"></label><datalist id="splist">${species.map(s => `<option value="${h(s)}">`).join('')}</datalist>
+  ${species.length ? `<div style="margin:-10px 0 16px"><div class="toggles">${species.slice(0, 6).map(s => `<button class="toggle" data-action="g-sp" data-v="${h(s)}" aria-pressed="${g.species === s}">${h(spShort(s))}</button>`).join('')}</div></div>` : ''}
+  <div class="group"><span class="field-caption">入手方法</span><div class="segmented">${ORIGINS.map(v => `<button data-action="g-how" data-v="${v}" aria-pressed="${g.how === v}">${v}</button>`).join('')}</div></div>
+  <div class="form-grid"><label class="field stack">入手日（採集日）<input type="date" id="g-date" value="${h(g.date)}" data-bind="date"></label>
+  <label class="field stack">採集者・入手元<input type="text" id="g-by" value="${h(g.by)}" data-bind="by" placeholder="例：研究室ストック"></label></div>
+  <label class="field stack">採集地・入手場所<input type="text" id="g-place" value="${h(g.place)}" data-bind="place" list="plist" placeholder="例：愛知県名古屋市 東山公園"></label><datalist id="plist">${places.map(s => `<option value="${h(s)}">`).join('')}</datalist>
+  <label class="field stack">メモ<span class="field-hint">構成や飼育方法など</span><textarea id="g-notes" data-bind="notes" placeholder="例：女王1、ワーカー約30。石膏巣で飼育">${h(g.notes)}</textarea></label>
+  ${g.editId ? `<section class="panel"><h2 style="font-size:var(--text-lg)">状態</h2><div class="segmented" style="margin-bottom:12px"><button data-action="g-status" data-v="active" aria-pressed="${g.status !== 'ended'}">飼育中</button><button data-action="g-status" data-v="ended" aria-pressed="${g.status === 'ended'}">終了</button></div>
+    ${g.status === 'ended' ? `<div class="form-grid"><label class="field stack">終了日<input type="date" id="g-end" value="${h(g.endDate)}" data-bind="endDate"></label><label class="field stack">理由<input type="text" id="g-er" value="${h(g.endReason)}" data-bind="endReason" placeholder="例：全個体液浸"></label></div>` : ''}</section>
+    <section class="panel"><h2 style="font-size:var(--text-lg)">このコロニーを削除</h2><p class="micro" style="margin:0 0 10px">このコロニーだけの記録も削除されます。ほかのコロニーと一緒に付けた記録からは、このコロニーが外れます。元に戻せません。</p>
+    <button class="button small danger ${g.armDelete ? 'armed' : ''}" data-action="del-colony">${g.armDelete ? 'もう一度押すと削除します' : `${h(g.code)}を削除`}</button></section>` : ''}
+  ${g.error ? `<p class="field-error" role="alert">${h(g.error)}</p>` : ''}`;
+  return {title:g.editId ? 'コロニーの情報を編集' : 'コロニーを登録', body,
+    foot:`<button class="button" data-action="save-colony">${g.editId ? '変更を保存' : 'コロニーを登録'}</button>${g.returnToEntry ? '<button class="button secondary" data-action="back-to-entry">記録の入力に戻る</button>' : ''}`};
+}
+async function saveColony(){
+  const g = G, code = g.code.trim();
+  if (!code) { g.error = 'IDを入れてください。'; renderSheet(); return; }
+  if ([...S.colonies.values()].some(c => c.code === code && c.id !== g.editId)) { g.error = 'このIDはほかのコロニーで使われています。'; renderSheet(); return; }
+  const old = g.editId ? colonyOf(g.editId) : null;
+  const c = {id:g.editId || uid(), code, species:g.species.trim(), origin:{how:g.how, date:g.date, place:g.place.trim(), by:g.by.trim()}, notes:g.notes.trim(),
+    status:g.status, endDate:g.status === 'ended' ? (g.endDate || today()) : '', endReason:g.status === 'ended' ? g.endReason.trim() : '',
+    createdAt:old?.createdAt || Date.now(), updatedAt:Date.now()};
+  if (old?.sample) c.sample = true;
+  const back = g.returnToEntry;
+  if (back && F) { if (!F.colonies.includes(c.id)) F.colonies.push(c.id); F.chipOrder = null; G = null; sheetKind = 'entry'; S.colonies.set(c.id, c); renderSheet(true); }
+  else closeSheet();
+  if (await put('colonies', c)) toast(old ? `${code}の情報を更新しました。` : `${code}を登録しました。`);
+  if (!old && !back) go('colony', c.id);
+}
+async function deleteColony(id){
+  const code = codeOf(id);
+  const affected = [...S.entries.values()].filter(e => e.colonies.includes(id));
+  closeSheet();
+  for (const e of affected) {
+    if (e.colonies.length === 1) await remove('entries', e.id);
+    else { const u = clone(e); u.colonies = u.colonies.filter(c => c !== id); if (u.ends) delete u.ends[id]; await put('entries', u); }
+  }
+  await remove('colonies', id);
+  toast(`${code}を削除しました。`);
+  go('colonies');
+}
+
+/* detail */
+function sheetDetail(){
+  const e = S.entries.get(detailId);
+  if (!e) return {title:'記録', body:'<p class="empty-state">この記録は削除されています。</p>'};
+  const sum = summary(e);
+  const perCol = e.period && e.colonies.length > 1 ? `<dl class="kv" style="margin-top:8px">${e.colonies.map(c => `<dt>${h(codeOf(c))}</dt><dd>${endFor(e, c) ? fmtYMD(endFor(e, c)) + 'まで' : '継続中'}</dd>`).join('')}</dl>` : '';
+  const body = `<div class="item-topline"><span class="badge">${TYPES[e.type].label}</span><span>${fmtYMD(e.date)}（${dow(e.date)}）</span></div>
+    <h2 style="margin:4px 0 0;overflow-wrap:anywhere">${h(sum || e.text || TYPES[e.type].label)}</h2>
+    ${sum && e.text ? `<p class="detail-text">${h(e.text)}</p>` : ''}
+    ${e.period ? `<div class="detail-decide"><span>${periodText(e)}</span>${isOpen(e) && canWrite() ? `<button class="row-button" data-action="end-cond" data-id="${h(e.id)}">今日で終了</button>` : ''}</div>${perCol}` : ''}
+    <section class="panel" style="margin-top:14px"><h2 style="font-size:var(--text-lg)">コロニー</h2>${e.colonies.length ? `<div class="actions">${e.colonies.map(id => `<button class="text-button" data-action="open-colony" data-id="${h(id)}">${h(codeOf(id))}${colonyOf(id)?.species ? '　' + h(spShort(colonyOf(id).species)) : ''}</button>`).join('')}</div>` : '<p class="micro" style="margin:0">全体へのメモ（コロニーを選んでいません）</p>'}</section>
+    ${canWrite() ? `<div class="detail-actions"><button class="button" data-action="edit-entry">編集</button><button class="button secondary" data-action="copy-entry">内容を写して新しく記録</button></div>
+    <section class="panel" style="margin-top:18px"><h2 style="font-size:var(--text-lg)">この記録を削除</h2><p class="micro" style="margin:0 0 10px">削除した記録は元に戻せません。</p><button class="button small danger ${armDel ? 'armed' : ''}" data-action="del-entry">${armDel ? 'もう一度押すと削除します' : 'この記録を削除'}</button></section>` : ''}
+    <p class="micro">${e.updatedAt ? '最終更新 ' + new Date(e.updatedAt).toLocaleString('ja-JP') : ''}</p>`;
+  return {title:'記録の詳細', body};
+}
+function sheetDay(){
+  const {date, cid} = dayCtx;
+  const all = [...S.entries.values()].filter(e => !cid || e.colonies.includes(cid));
+  const pts = all.filter(e => e.date === date).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  const active = all.filter(e => e.type === 'cond' && e.date < date && (cid ? overlaps(e.date, endFor(e, cid), date, date) : (e.colonies.length ? e.colonies.some(c => overlaps(e.date, endFor(e, c), date, date)) : overlaps(e.date, e.end, date, date))));
+  const title = `${fmtYMD(date)}（${dow(date)}）・${cid ? codeOf(cid) : '全コロニー'}`;
+  const body = `${pts.length ? `<div class="item-list">${pts.map(e => entryRow(e, {cid})).join('')}</div>` : '<p class="micro" style="margin:0">この日の記録はありません。</p>'}
+    ${active.length ? `<section class="panel" style="margin-top:20px"><h2 style="font-size:var(--text-lg)">この日に続いていた飼育条件</h2><div class="item-list">${active.map(e => entryRow(e, {cid})).join('')}</div></section>` : ''}`;
+  return {title, body, foot:canWrite() ? `<button class="button" data-action="add-on-day">この日の記録を追加</button>` : ''};
+}
+
+/* ---------- files ---------- */
+function saveFile(filename, data){
+  try {
+    const type = filename.endsWith('.html') ? 'text/html' : filename.endsWith('.csv') ? 'text/csv' : 'application/json';
+    const url = URL.createObjectURL(new Blob([data], {type:type + ';charset=utf-8'}));
+    const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    toast(`${filename}を保存しました。`);
+  } catch { toast('このブラウザではファイルを保存できませんでした。', 'error'); }
+}
+function csvData(){
+  const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const rows = sortedEntries().reverse().map(e => {
+    const end = e.period ? (isOpen(e) ? '継続中' : lastEnd(e)) : '';
+    return [e.date, end, TYPES[e.type].label, e.colonies.map(codeOf).join(' '), e.colonies.map(c => colonyOf(c)?.species || '').filter(Boolean).join(' / '), summary(e), e.text].map(q).join(',');
+  });
+  return '﻿' + [['日付', '終了日', '種別', 'コロニーID', '種名', '内容', 'メモ'].map(q).join(','), ...rows].join('\r\n');
+}
+async function doImport(){
+  const d = S.importData; S.importData = null; renderAll();
+  for (const c of d.colonies) await put('colonies', c);
+  for (const e of d.entries) await put('entries', e);
+  toast(`コロニー${d.colonies.length}件・記録${d.entries.length}件を読み込みました。`);
+}
+
+/* ---------- binding ---------- */
+function setPath(obj, path, val){
+  const ks = path.split('.'); let o = obj;
+  for (let i = 0; i < ks.length - 1; i++) o = o[/^\d+$/.test(ks[i]) ? +ks[i] : ks[i]];
+  o[ks[ks.length - 1]] = val;
+}
+const toggleIn = (arr, v) => { const i = arr.indexOf(v); i >= 0 ? arr.splice(i, 1) : arr.push(v); };
+
+/* ---------- actions ---------- */
+const A = {
+  nav: el => { closeSheet(); go(el.dataset.view); },
+  add: () => { if (!canWrite()) return; F = blankForm(); if (S.view === 'colony' && colonyOf(S.colonyId) && colonyOf(S.colonyId).status !== 'ended') F.colonies = [S.colonyId]; openSheet('entry'); },
+  'add-colony-entry': el => { F = blankForm(); F.colonies = [el.dataset.id]; openSheet('entry'); },
+  close: () => closeSheet(),
+  'new-colony': () => { G = blankColony(); openSheet('colony'); },
+  'new-colony-inline': () => { G = blankColony(); G.returnToEntry = true; openSheet('colony'); },
+  'back-to-entry': () => { G = null; openSheet('entry'); },
+  'edit-colony': el => { const c = colonyOf(el.dataset.id); if (!c) return; const o = c.origin || {};
+    G = {editId:c.id, code:c.code, species:c.species || '', how:o.how || '', date:o.date || '', place:o.place || '', by:o.by || '', notes:c.notes || '', status:c.status || 'active', endDate:c.endDate || '', endReason:c.endReason || '', error:'', armDelete:false};
+    openSheet('colony'); },
+  'save-colony': () => saveColony(),
+  'del-colony': () => { if (!G.armDelete) { G.armDelete = true; renderSheet(); return; } deleteColony(G.editId); },
+  'g-how': el => { G.how = G.how === el.dataset.v ? '' : el.dataset.v; renderSheet(); },
+  'g-sp': el => { G.species = el.dataset.v; renderSheet(); },
+  'g-status': el => { G.status = el.dataset.v; if (G.status === 'ended' && !G.endDate) G.endDate = today(); renderSheet(); },
+  'open-colony': el => { closeSheet(); go('colony', el.dataset.id); },
+  'export-colony': el => { S.ex.mode = 'colony'; S.ex.colonies = [el.dataset.id]; S.ex.from = S.ex.to = ''; go('export'); },
+  entry: el => {
+    detailId = el.dataset.id; armDel = false;
+    document.querySelectorAll('.item-row.is-current').forEach(r => r.classList.remove('is-current'));
+    if (el.classList.contains('item-row') && !el.closest('#layer')) el.classList.add('is-current');
+    openSheet('detail');
+  },
+  'edit-entry': () => { const e = S.entries.get(detailId); if (!e) return; F = formFromEntry(e, false); openSheet('entry'); },
+  'copy-entry': () => { const e = S.entries.get(detailId); if (!e) return; F = formFromEntry(e, true); openSheet('entry'); },
+  'del-entry': async () => { if (!armDel) { armDel = true; renderSheet(); return; } const e = S.entries.get(detailId); closeSheet(); if (e && await remove('entries', e.id)) toast(`${fmtYMD(e.date)}の${TYPES[e.type].label}の記録を削除しました。`); },
+  'end-cond': async el => {
+    const e = S.entries.get(el.dataset.id); if (!e) return;
+    const u = clone(e); u.ends = u.ends || {}; const t0 = today(), cid = el.dataset.cid;
+    if (cid) u.ends[cid] = t0;
+    else if (u.colonies.length) u.colonies.forEach(c => { if (endFor(u, c) === null) u.ends[c] = t0; });
+    else u.end = t0;
+    u.updatedAt = Date.now();
+    if (await put('entries', u)) { toast(`${cid ? codeOf(cid) + 'の' : ''}飼育条件「${condShort(e.cond) || '条件'}」を今日で終了しました。`); if (sheetKind === 'detail') renderSheet(); }
+  },
+  'save-entry': () => saveEntry(),
+  'set-type': el => { const k = el.dataset.v; if (F.type === k) return; F.type = k; if (!F.editId) { F.period = k === 'cond'; F.endMode = 'open'; } F.error = ''; renderSheet(); },
+  'pick-col': el => { toggleIn(F.colonies, el.dataset.id); F.error = ''; renderSheet(); },
+  picker: () => { F.pickerOpen = !F.pickerOpen; renderSheet(); },
+  'set-date': el => { F.date = el.dataset.v; renderSheet(); },
+  'end-mode': el => { F.endMode = el.dataset.v; if (F.endMode === 'date' && !F.endDate) F.endDate = today() >= F.date ? today() : F.date; renderSheet(); },
+  tag: el => { toggleIn(F.tags, el.dataset.v); F.error = ''; renderSheet(); },
+  'cond-place': el => { F.cond.place = el.dataset.v; renderSheet(); },
+  'cond-temp': el => { F.cond.temp = el.dataset.v; renderSheet(); },
+  'cond-light': el => { F.cond.light = F.cond.light === el.dataset.v ? '' : el.dataset.v; renderSheet(); },
+  'temp-mode': el => { F.cond.tempMode = el.dataset.v; renderSheet(); },
+  'step-light': el => { const s = F.cond.steps[+el.dataset.i], v = el.dataset.v === '1'; s.l = s.l === v ? null : v; renderSheet(); },
+  'step-add': () => { F.cond.steps.push({t:'', h:'', l:null}); renderSheet(); },
+  'step-del': el => { F.cond.steps.splice(+el.dataset.i, 1); renderSheet(); },
+  'exp-method': el => { F.exp.method = F.exp.method === el.dataset.v ? '' : el.dataset.v; renderSheet(); },
+  'exp-agent': el => { F.exp.agent = el.dataset.v; renderSheet(); },
+  'pres-method': el => { F.pres.method = F.pres.method === el.dataset.v ? '' : el.dataset.v; renderSheet(); },
+  'pres-medium': el => { F.pres.medium = el.dataset.v; renderSheet(); },
+  'pres-where': el => { F.pres.where = el.dataset.v; renderSheet(); },
+  'pres-scope': el => { F.pres.scope = el.dataset.v; renderSheet(); },
+  'subj-toggle': el => { const arr = F[el.dataset.path].subjects, v = el.dataset.v, i = arr.findIndex(s => s.c === v); i >= 0 ? arr.splice(i, 1) : arr.push({c:v, n:''}); renderSheet(); },
+  'subj-step': el => { const s = F[el.dataset.path].subjects[+el.dataset.i]; const n = (parseInt(s.n) || 0) + (+el.dataset.d); s.n = n > 0 ? String(n) : ''; renderSheet(); },
+  logtab: el => { S.logTab = el.dataset.v; S.limit = 120; renderAll(); },
+  ctab: el => { S.cf.tab = el.dataset.v; renderAll(); },
+  qclear: () => { S.f.q = ''; renderAll(); $('#q')?.focus(); },
+  cqclear: () => { S.cf.q = ''; renderAll(); $('#cq')?.focus(); },
+  fclear: () => { S.f = {q:'', type:'', range:'all', date:'', colony:''}; S.limit = 120; renderAll(); },
+  more: () => { S.limit += 200; renderAll(); },
+  bspan: el => { S.board.span = +el.dataset.v; S.boardScroll = true; renderAll(); },
+  bshift: el => { const step = S.board.span <= 14 ? 7 : S.board.span; S.board.end = addDays(S.board.end, +el.dataset.v * step); S.boardScroll = true; renderAll(); },
+  btoday: () => { S.board.end = today(); S.boardScroll = true; renderAll(); },
+  bshow: () => { S.board.showEnded = !S.board.showEnded; renderAll(); },
+  day: el => { dayCtx = {date:el.dataset.date, cid:null}; openSheet('day'); },
+  cell: el => { dayCtx = {date:el.dataset.date, cid:el.dataset.cid}; openSheet('day'); },
+  'add-on-day': () => { const {date, cid} = dayCtx; F = blankForm(); F.date = date; if (cid) F.colonies = [cid]; openSheet('entry'); },
+  'ex-mode': el => { S.ex.mode = el.dataset.v; if (S.ex.mode === 'range') S.ex.colonies = []; else S.ex.from = S.ex.to = ''; renderAll(); },
+  'ex-preset': el => { S.ex.preset = el.dataset.v; if (el.dataset.v === 'custom' && !S.ex.from) { S.ex.from = addDays(today(), -6); S.ex.to = today(); } renderAll(); },
+  'ex-col': el => { toggleIn(S.ex.colonies, el.dataset.id); renderAll(); },
+  'ex-type': el => { toggleIn(S.ex.types, el.dataset.v); renderAll(); },
+  'ex-paper': el => { S.ex.paper = el.dataset.v; renderAll(); },
+  'ex-detail': el => { S.ex.detail = el.dataset.v; renderAll(); },
+  'save-report': () => { const r = buildReport(); saveFile(`nestbook_${S.ex.mode === 'colony' ? (S.ex.colonies.map(codeOf)[0] || 'colony') : (exRange()[0] || 'all')}_${today()}.html`, reportDoc(r)); },
+  'copy-report': () => {
+    const t = buildReport().text;
+    const fallback = () => { let ta = $('#copy-area'); if (!ta) { ta = document.createElement('textarea'); ta.id = 'copy-area'; ta.style.marginTop = '10px'; ta.style.minHeight = '160px'; $('.actions.no-print').after(ta); } ta.value = t; ta.select(); toast('自動でコピーできませんでした。下の欄で選択した文字をコピーしてください。', 'error'); };
+    try { navigator.clipboard.writeText(t).then(() => toast('出力内容を文字としてコピーしました。'), fallback); } catch { fallback(); }
+  },
+  print: () => window.print(),
+  's-show': () => { S.setup.show = !S.setup.show; renderAll(); },
+  's-save': () => saveSettings(),
+  's-sync': () => { if (store) { store.flush(); store.pull(); toast('スプレッドシートと同期しています。'); } },
+  's-link': () => {
+    const cfg = lsGet(CFG_KEY, null); if (!cfg) return;
+    const b = btoa(unescape(encodeURIComponent(JSON.stringify({u:cfg.url, k:cfg.key})))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const link = location.origin + location.pathname + '#setup=' + b;
+    S.setup.link = link;
+    const done = () => toast('設定用リンクをコピーしました。自分だけが見る場所に貼り付けて、ほかの端末で開いてください。');
+    const fallback = () => { renderAll(); const box = $('#s-linkbox'); if (box) { box.focus(); box.select(); } toast('自動でコピーできませんでした。表示したリンクを選択してコピーしてください。', 'error'); };
+    try { navigator.clipboard.writeText(link).then(() => { renderAll(); done(); }, fallback); } catch { fallback(); }
+  },
+  's-disconnect': () => {
+    const st = S.setup;
+    if (!st.armDisconnect) { st.armDisconnect = true; renderAll(); setTimeout(() => { if (st.armDisconnect) { st.armDisconnect = false; renderAll(); } }, 5000); return; }
+    st.armDisconnect = false;
+    if (store && store.stop) store.stop();
+    store = null;
+    try { localStorage.removeItem(CFG_KEY); localStorage.removeItem(CACHE_KEY); localStorage.removeItem(QUEUE_KEY); } catch {}
+    S.mode = 'setup'; S.colonies = new Map(); S.entries = new Map(); S.loaded = {colonies:true, entries:true};
+    S.sync = {state:'idle', pending:0, last:null, error:''}; st.msg = ''; st.link = '';
+    renderAll(); toast('この端末の接続を解除しました。スプレッドシートの記録は残っています。');
+  },
+  'save-csv': () => saveFile(`nestbook_${today()}.csv`, csvData()),
+  'save-json': () => saveFile(`nestbook_backup_${today()}.json`, JSON.stringify({app:'Nestbook', version:1, exportedAt:new Date().toISOString(), colonies:[...S.colonies.values()], entries:[...S.entries.values()]}, null, 1)),
+  'imp-cancel': () => { S.importData = null; renderAll(); },
+  'imp-go': () => doImport(),
+  'del-samples': async () => {
+    if (!S.armSample) { S.armSample = true; renderAll(); setTimeout(() => { if (S.armSample) { S.armSample = false; renderAll(); } }, 5000); return; }
+    S.armSample = false;
+    const es = [...S.entries.values()].filter(e => e.sample), cs = [...S.colonies.values()].filter(c => c.sample);
+    for (const e of es) await remove('entries', e.id);
+    for (const c of cs) await remove('colonies', c.id);
+    toast(`サンプルのコロニー${cs.length}件と記録${es.length}件を削除しました。`);
+  }
+};
+document.addEventListener('click', ev => {
+  const el = ev.target.closest('[data-action]');
+  if (!el) return;
+  if (el.tagName === 'INPUT' && el.type === 'checkbox') { A[el.dataset.action]?.(el, ev); return; }
+  if (el.tagName === 'SELECT' || el.tagName === 'LABEL') return;
+  ev.preventDefault();
+  A[el.dataset.action]?.(el, ev);
+});
+let qT;
+document.addEventListener('input', ev => {
+  const el = ev.target;
+  if (el.dataset.bind) {
+    const tgt = sheetKind === 'colony' ? G : F;
+    if (!tgt) return;
+    setPath(tgt, el.dataset.bind, el.value);
+    if (sheetKind === 'colony' && el.dataset.bind === 'date' && !G.editId && /^\d{8}-\d+$/.test(G.code)) { G.code = nextCode(el.value); renderSheet(); }
+    else if (sheetKind === 'entry' && (el.dataset.bind === 'date' || el.dataset.bind === 'endDate')) renderSheet();
+    else if (/^cond\.steps\.\d+\.h$/.test(el.dataset.bind)) { clearTimeout(qT); qT = setTimeout(renderSheet, 500); }
+    return;
+  }
+  switch (el.dataset.input) {
+    case 'q': S.f.q = el.value; S.limit = 120; clearTimeout(qT); qT = setTimeout(renderAll, 180); break;
+    case 'cq': S.cf.q = el.value; clearTimeout(qT); qT = setTimeout(renderAll, 180); break;
+    case 'pq': F.pickerQ = el.value; renderSheet(); break;
+    case 'exf': S.ex.from = el.value; renderAll(); break;
+    case 'ext': S.ex.to = el.value; renderAll(); break;
+    case 's-url': S.setup.url = el.value; break;
+    case 's-key': S.setup.key = el.value; break;
+  }
+});
+document.addEventListener('change', ev => {
+  const el = ev.target, k = el.dataset.input;
+  if (el.dataset.bind === 'code' && sheetKind === 'colony') { renderSheet(); return; }
+  switch (k) {
+    case 'ftype': S.f.type = el.value; S.limit = 120; renderAll(); break;
+    case 'frange': S.f.range = el.value; if (el.value !== 'date') S.f.date = ''; else if (!S.f.date) S.f.date = today(); S.limit = 120; renderAll(); break;
+    case 'fdate': S.f.date = el.value; renderAll(); break;
+    case 'fcol': S.f.colony = el.value; renderAll(); break;
+    case 'dtype': S.dtype = el.value; renderAll(); break;
+    case 'period': F.period = el.checked; renderSheet(); break;
+    case 'closePrev': F.closePrev = el.checked; break;
+    case 'endColony': F.endColony = el.checked; break;
+    case 'impfile': {
+      const file = el.files && el.files[0]; if (!file) return;
+      const rd = new FileReader();
+      rd.onload = () => {
+        try {
+          const d = JSON.parse(rd.result);
+          if (!Array.isArray(d.colonies) || !Array.isArray(d.entries)) throw 0;
+          const okId = x => x && typeof x.id === 'string' && /^[\w\-.~:@+]{1,200}$/.test(x.id);
+          S.importData = {colonies:d.colonies.filter(c => okId(c) && c.code), entries:d.entries.filter(e => okId(e) && TYPES[e.type] && isDate(e.date) && Array.isArray(e.colonies))};
+          renderAll();
+        } catch { toast('このファイルは Nestbook のJSONバックアップではないため、読み込めません。', 'error'); }
+      };
+      rd.readAsText(file);
+      el.value = '';
+      break;
+    }
+  }
+});
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && sheetKind) closeSheet(); });
+
+readHash();
+init();
+})();
+</script>
+</body>
+</html>
