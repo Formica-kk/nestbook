@@ -14,8 +14,8 @@
 /* Layout: litantenna-ui-style workbench — left menu on desktop, bottom tab bar under 700px, rules instead of cards, square corners, details in a drawer over the list. */
 :root{
   /* colour roles */
-  --ink:#1f2421; --muted:#59615b; --line:#dde1dd; --control-line:#9da59f;
-  --surface:#ffffff; --page:#ffffff; --pale:#f3f5f3; --selected:#f7efe3;
+  --ink:#222222; --muted:#5e5e5e; --line:#dedede; --control-line:#a2a2a2;
+  --surface:#ffffff; --page:#ffffff; --pale:#f4f4f4; --selected:#f7efe3;
   --accent:#8c4d0a; --accent-ink:#ffffff;
   --warning:#704610; --warning-bg:#fff7ec; --warning-line:#dcc398;
   --attention:#a1401c; --danger:#8f1d1d; --danger-bg:#fdeeee; --danger-line:#e5a9a9; --ok:#2f7d5b;
@@ -27,16 +27,16 @@
   --sidebar:226px; --topbar:52px; --tabbar:56px;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --ink:#e5e8e5; --muted:#a4aca6; --line:#323833; --control-line:#5e6760;
-  --surface:#1a1e1b; --page:#141715; --pale:#222824; --selected:#33291c;
+  --ink:#e8e8e8; --muted:#aaaaaa; --line:#353535; --control-line:#636363;
+  --surface:#1c1c1c; --page:#161616; --pale:#262626; --selected:#33291c;
   --accent:#e2a052; --accent-ink:#1a1206;
   --warning:#f2cf90; --warning-bg:#352c20; --warning-line:#97784a;
   --attention:#f0a47c; --danger:#ffb1aa; --danger-bg:#3a2224; --danger-line:#8a4a4a; --ok:#7fd1a8;
   color-scheme:dark;
 }}
 :root[data-theme="dark"]{
-  --ink:#e5e8e5; --muted:#a4aca6; --line:#323833; --control-line:#5e6760;
-  --surface:#1a1e1b; --page:#141715; --pale:#222824; --selected:#33291c;
+  --ink:#e8e8e8; --muted:#aaaaaa; --line:#353535; --control-line:#636363;
+  --surface:#1c1c1c; --page:#161616; --pale:#262626; --selected:#33291c;
   --accent:#e2a052; --accent-ink:#1a1206;
   --warning:#f2cf90; --warning-bg:#352c20; --warning-line:#97784a;
   --attention:#f0a47c; --danger:#ffb1aa; --danger-bg:#3a2224; --danger-line:#8a4a4a; --ok:#7fd1a8;
@@ -87,8 +87,9 @@ main{padding:28px max(32px,env(safe-area-inset-right,0px)) 96px 32px;max-width:1
 .add-button svg{width:18px;height:18px}
 
 /* ---------- page heading ---------- */
-.back-link{display:inline-block;margin:0 0 10px;padding:0;border:0;background:none;font-size:var(--text-sm);color:var(--muted);text-decoration:none}
-.back-link:hover{color:var(--ink);text-decoration:underline}
+.top-back{display:inline-flex;align-items:center;min-height:var(--h-tool);padding:0 8px 0 0;border:0;background:none;font-size:var(--text-md);color:var(--ink);white-space:nowrap}
+.top-back:hover{text-decoration:underline}
+.topbar.has-back .topbrand{display:none!important}
 .page-heading{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 28px;margin-bottom:14px}
 .view-tabs{display:flex;gap:2px;border-bottom:1px solid var(--line)}
 .view-tabs button{display:flex;align-items:baseline;gap:6px;padding:6px 12px 7px;margin-bottom:-1px;border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);white-space:nowrap}
@@ -267,7 +268,7 @@ input.num{width:4.2em;text-align:right;padding:0 8px}
 .legend .lb{display:inline-block;width:18px;height:10px;border:1px solid var(--muted);background:var(--pale);margin-right:4px;vertical-align:-1px}
 
 /* ---------- drawer ---------- */
-.scrim{position:fixed;inset:0;z-index:55;background:#10141226}
+.scrim{position:fixed;inset:0;z-index:55;background:#00000026}
 .drawer{position:fixed;z-index:60;top:0;right:0;bottom:0;width:min(640px,100vw);display:flex;flex-direction:column;background:var(--surface);border-left:1px solid var(--line);box-shadow:-10px 0 30px #1820301f;padding-top:env(safe-area-inset-top,0px)}
 .drawer-bar{display:flex;align-items:center;gap:8px;min-height:var(--topbar);padding:6px max(10px,env(safe-area-inset-right,0px)) 6px 20px;border-bottom:1px solid var(--line)}
 .drawer-bar h2{flex:1;margin:0;font-size:var(--text-lg);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -378,7 +379,7 @@ input.num{width:4.2em;text-align:right;padding:0 8px}
     <div class="sidebar-scroll" id="nav"></div>
   </nav>
   <div class="main-area">
-    <header class="topbar"><span class="topbrand">Nestbook</span><span class="spacer"></span><span class="sync" id="sync">接続中</span></header>
+    <header class="topbar"><button class="top-back" id="topback" data-action="nav" data-view="colonies" hidden>← コロニー一覧</button><span class="topbrand">Nestbook</span><span class="spacer"></span><span class="sync" id="sync">接続中</span></header>
     <main id="view"></main>
   </div>
 </div>
@@ -449,7 +450,7 @@ const S = {
   colonies:new Map(), entries:new Map(),
   view:'log', colonyId:null,
   f:{q:'', type:'', range:'all', date:'', colony:''}, logTab:'all', limit:120,
-  cf:{tab:'active', q:''},
+  cf:{tab:'active', q:''}, csort:lsGet('nestbook-csort', 'id-desc'),
   dtype:'',
   board:{span:14, end:today(), showEnded:false}, boardScroll:true,
   ex:{mode:'colony', colonies:[], from:'', to:'', preset:'month', types:[...TYPE_KEYS], paper:'a4', detail:'sum'},
@@ -679,7 +680,7 @@ function toast(msg, kind){
   t.firstChild.textContent = msg;
   t.lastChild.onclick = () => t.remove();
   st.appendChild(t);
-  while (st.children.length > 3) st.firstChild.remove();
+  while (st.children.length > (window.innerWidth <= 700 ? 1 : 3)) st.firstChild.remove();
   if (kind !== 'error') setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 450); }, 6000);
 }
 
@@ -729,7 +730,13 @@ function renderAll(){
     const cur = S.view === v || (S.view === 'colony' && v === 'colonies');
     return `<button class="nav-item" data-action="nav" data-view="${v}" ${cur ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ic}</svg>${l}${counts[v] != null && S.loaded.entries ? `<span class="nav-count">${counts[v]}</span>` : ''}</button>`;
   }).join('');
-  $('#fab').hidden = !canWrite() || S.view === 'export' || S.view === 'settings';
+  const fab = $('#fab'), onList = S.view === 'colonies';
+  fab.hidden = !canWrite() || S.view === 'export' || S.view === 'settings';
+  fab.dataset.action = onList ? 'new-colony' : 'add';
+  fab.lastChild.textContent = onList ? 'コロニーを登録' : '記録を追加';
+  const showBack = S.view === 'colony';
+  $('#topback').hidden = !showBack;
+  $('.topbar').classList.toggle('has-back', showBack);
   const ae = document.activeElement, aid = ae && ae.id, sel = ae && 'selectionStart' in ae ? [ae.selectionStart, ae.selectionEnd] : null;
   $('#view').innerHTML = ({log:viewLog, colonies:viewColonies, colony:viewColony, board:viewBoard, export:viewExport, settings:viewSettings}[S.view] || viewLog)();
   fitPreview();
@@ -840,20 +847,37 @@ function viewColonies(){
     ${[['active','飼育中',nA],['ended','終了',nE],['all','すべて',all.length]].map(([v, l, n]) => `<button data-action="ctab" data-v="${v}" ${S.cf.tab === v ? 'aria-current="page"' : ''}>${l} <span>${n}</span></button>`).join('')}</nav></div>`;
   if (!ready()) return head + loadingBlock();
   const q = S.cf.q.trim().toLowerCase();
-  const list = all.filter(c => (S.cf.tab === 'all' || (S.cf.tab === 'ended') === (c.status === 'ended')) && (!q || (c.code + ' ' + c.species + ' ' + (c.origin?.place || '') + ' ' + (c.origin?.by || '')).toLowerCase().includes(q)))
-    .sort((a, b) => (a.status === 'ended') - (b.status === 'ended') || b.code.localeCompare(a.code));
+  const list = sortColonies(all.filter(c => (S.cf.tab === 'all' || (S.cf.tab === 'ended') === (c.status === 'ended')) && (!q || (c.code + ' ' + c.species + ' ' + (c.origin?.place || '') + ' ' + (c.origin?.by || '')).toLowerCase().includes(q))));
   const tools = `<div class="filter-bar"><div class="search-line">
     <label class="search-field">${ICON.search}<span class="visually-hidden">検索</span><input type="search" id="cq" placeholder="ID・種名・採集地・入手元を検索" value="${h(S.cf.q)}" data-input="cq" autocomplete="off"><button type="button" class="search-clear" data-action="cqclear" aria-label="検索語を消す" ${S.cf.q ? '' : 'hidden'}>×</button></label>
-    ${canWrite() ? '<button class="button secondary" data-action="new-colony">コロニーを登録</button>' : ''}</div></div>`;
-  if (!all.length) return modeNotice() + head + `<div class="empty-state"><p>コロニーを登録すると、ここに1行ずつ並びます。</p>${canWrite() ? '<div class="actions"><button class="button" data-action="new-colony">コロニーを登録</button></div>' : ''}</div>`;
+    ${sortSelect('csort')}
+    </div></div>`;
+  if (!all.length) return modeNotice() + head + `<p class="empty-state">右下の「コロニーを登録」で登録すると、ここに1行ずつ並びます。</p>`;
   const rows = list.map(c => {
     const now = [...S.entries.values()].filter(e => e.colonies.includes(c.id) && isOpenFor(e, c.id)).map(e => condShort(e.cond)).filter(Boolean);
     const last = lastActivity(c.id);
-    const nowCell = c.status === 'ended' ? `<span class="cnow none">${fmtYMD(c.endDate)} 終了${c.endReason ? '・' + h(c.endReason) : ''}</span>` : (now.length ? `<span class="cnow">${h(now.join('、'))}</span>` : `<span class="cnow none">飼育条件の記録なし</span>`);
-    return `<button class="colony-row ${c.status === 'ended' ? 'ended' : ''}" data-action="open-colony" data-id="${h(c.id)}"><span class="cid">${h(c.code)}</span><span class="csp">${h(c.species || '種名未入力')}</span>${nowCell}<span class="clast">${last ? '最終 ' + fmtShort(last) : '記録なし'}</span></button>`;
+    const nowCell = c.status === 'ended' ? `<span class="cnow none">${fmtYMD(c.endDate)} 終了${c.endReason ? '・' + h(c.endReason) : ''}</span>` : `<span class="cnow">${h(now.join('、'))}</span>`;
+    return `<button class="colony-row ${c.status === 'ended' ? 'ended' : ''}" data-action="open-colony" data-id="${h(c.id)}"><span class="cid">${h(c.code)}</span><span class="csp">${h(c.species)}</span>${nowCell}<span class="clast">${last ? '最終 ' + fmtShort(last) : ''}</span></button>`;
   }).join('');
   return modeNotice() + head + tools + (list.length ? `<div class="colony-head"><span>ID</span><span>種名</span><span>${S.cf.tab === 'ended' ? '終了' : '現在の飼育条件'}</span><span>最終記録</span></div><div>${rows}</div>` : `<p class="empty-state">${q ? '検索語に合うコロニーはありません。' : S.cf.tab === 'ended' ? '終了したコロニーはありません。' : '飼育中のコロニーはありません。'}</p>`);
 }
+
+/* colony order: shared by the colony list and the period board, remembered on this device */
+const CSORTS = [['id-desc', 'IDの新しい順'], ['id-asc', 'IDの古い順'], ['species', '種名順'], ['last', '最終記録の新しい順'], ['acq', '入手日の新しい順']];
+function sortColonies(list){
+  const last = new Map();
+  if (S.csort === 'last') for (const e of S.entries.values()) for (const c of e.colonies) if ((last.get(c) || '') < e.date) last.set(c, e.date);
+  const byId = (a, b) => (b.code || '').localeCompare(a.code || '');
+  const cmp = {
+    'id-desc': byId,
+    'id-asc': (a, b) => (a.code || '').localeCompare(b.code || ''),
+    species: (a, b) => (!a.species) - (!b.species) || (a.species || '').localeCompare(b.species || '', 'ja') || (a.code || '').localeCompare(b.code || ''),
+    last: (a, b) => (last.get(b.id) || '').localeCompare(last.get(a.id) || '') || byId(a, b),
+    acq: (a, b) => (b.origin?.date || '').localeCompare(a.origin?.date || '') || byId(a, b)
+  }[S.csort] || byId;
+  return list.sort((a, b) => (a.status === 'ended') - (b.status === 'ended') || cmp(a, b));
+}
+const sortSelect = id => `<label class="inline-select"><span>並び順</span><select id="${id}" data-input="csort">${CSORTS.map(([v, l]) => `<option value="${v}" ${S.csort === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
 
 /* ---------- view: colony detail ---------- */
 function colonyChart(c, ents){
@@ -870,7 +894,7 @@ function colonyChart(c, ents){
     let lv = 0; while (levels[lv] && levels[lv] > s) lv++; levels[lv] = en || '9999';
     return `<span class="bar ${en ? '' : 'open'}" style="left:${pct(s)}%;width:${Math.max((diff(s, en || t0) + 1) / days * 100, .4)}%;${lv ? 'top:' + (5 + lv * 8) + 'px;height:12px;' : ''}" title="${h(condText(e.cond))}">${h(condShort(e.cond))}</span>`;
   }).join('');
-  const lanes = [`<div class="lane"><span class="ln">条件</span><div class="tr">${condBars}</div></div>`];
+  const lanes = condBars ? [`<div class="lane"><span class="ln">条件</span><div class="tr">${condBars}</div></div>`] : [];
   for (const k of ['care', 'exp', 'pres', 'note']) {
     const pts = ents.filter(e => e.type === k);
     if (pts.length) lanes.push(`<div class="lane"><span class="ln">${TYPES[k].label}</span><div class="tr">${pts.map(e => `<i class="mark" style="left:${pct(e.date) + 50 / days}%" title="${h(fmtYMD(e.date) + ' ' + (summary(e) || e.text))}"></i>`).join('')}</div></div>`);
@@ -886,7 +910,7 @@ function colonyChart(c, ents){
   <p class="micro">${fmtYMD(start)} 〜 ${end === t0 ? '今日' : fmtYMD(end)}（${days}日間）。帯は飼育条件の期間、四角は記録のあった日です。</p>`;
 }
 function viewColony(){
-  const back = `<button class="back-link" data-action="nav" data-view="colonies">← コロニー一覧</button>`;
+  const back = '';
   const c = colonyOf(S.colonyId);
   if (!c) return back + (loadingBlock() || `<p class="empty-state">このコロニーは見つかりません。削除されたか、リンクが古い可能性があります。</p>`);
   const ents = [...S.entries.values()].filter(e => e.colonies.includes(c.id));
@@ -900,22 +924,20 @@ function viewColony(){
     hist += entryRow(e, {cid:c.id, date:true});
   }
   if (curM) hist += '</div>';
+  const origin = [['入手方法', o.how], ['入手日', fmtYMD(o.date)], ['採集地・入手場所', o.place], ['採集者・入手元', o.by]].filter(([, v]) => v);
+  const stateText = c.status === 'ended' ? `終了（${fmtYMD(c.endDate)}${c.endReason ? '・' + h(c.endReason) : ''}）` : `飼育中${o.date ? '・入手から' + (diff(o.date, today()) + 1) + '日目' : ''}`;
   return `${back}
-  <h1>${h(c.code)}</h1><p class="detail-sp">${h(c.species || '種名未入力')}</p>
-  <div class="detail-decide"><span>${c.status === 'ended' ? `終了（${fmtYMD(c.endDate)}${c.endReason ? '・' + h(c.endReason) : ''}）` : `飼育中・入手から${o.date ? diff(o.date, today()) + 1 + '日目' : '—'}`}</span><span class="micro" style="margin:0">記録 ${ents.length}件</span></div>
+  <h1>${h(c.code)}</h1>${c.species ? `<p class="detail-sp">${h(c.species)}</p>` : ''}
+  <div class="detail-decide"><span>${stateText}</span>${ents.length ? `<span class="micro" style="margin:0">記録 ${ents.length}件</span>` : ''}</div>
   ${canWrite() ? `<div class="detail-actions">${c.status !== 'ended' ? `<button class="button" data-action="add-colony-entry" data-id="${h(c.id)}">このコロニーに記録を追加</button>` : ''}<button class="button secondary" data-action="edit-colony" data-id="${h(c.id)}">情報を編集</button><button class="button secondary" data-action="export-colony" data-id="${h(c.id)}">印刷用に出力</button></div>` : ''}
-  <section class="panel"><h2>由来</h2><dl class="kv">
-    <dt>入手方法</dt><dd>${h(o.how || '—')}</dd>
-    <dt>入手日</dt><dd>${h(fmtYMD(o.date) || '—')}</dd>
-    <dt>採集地・入手場所</dt><dd>${h(o.place || '—')}</dd>
-    <dt>採集者・入手元</dt><dd>${h(o.by || '—')}</dd>
+  ${origin.length || c.notes ? `<section class="panel"><h2>由来</h2><dl class="kv">
+    ${origin.map(([k, v]) => `<dt>${k}</dt><dd>${h(v)}</dd>`).join('')}
     ${c.notes ? `<dt>メモ</dt><dd style="white-space:pre-wrap">${h(c.notes)}</dd>` : ''}
-  </dl></section>
-  <section class="panel"><h2>現在の飼育条件</h2>
-  ${open.length ? `<div>${open.map(e => `<div class="now-row"><button class="t" data-action="entry" data-id="${h(e.id)}"><b>${h(condText(e.cond) || e.text || '飼育条件')}</b><span>${fmtYMD(e.date)}から ${diff(e.date, today()) + 1}日目</span></button>${canWrite() ? `<button class="row-button" data-action="end-cond" data-id="${h(e.id)}" data-cid="${h(c.id)}">今日で終了</button>` : ''}</div>`).join('')}</div>` : `<p class="micro" style="margin:0">継続中の飼育条件はありません。</p>`}</section>
-  <section class="panel"><h2>履歴チャート</h2>${colonyChart(c, ents)}</section>
+  </dl></section>` : ''}
+  ${open.length ? `<section class="panel"><h2>現在の飼育条件</h2><div>${open.map(e => `<div class="now-row"><button class="t" data-action="entry" data-id="${h(e.id)}"><b>${h(condText(e.cond) || e.text || '飼育条件')}</b><span>${fmtYMD(e.date)}から ${diff(e.date, today()) + 1}日目</span></button>${canWrite() ? `<button class="row-button" data-action="end-cond" data-id="${h(e.id)}" data-cid="${h(c.id)}">今日で終了</button>` : ''}</div>`).join('')}</div></section>` : ''}
+  ${ents.length ? `<section class="panel"><h2>履歴チャート</h2>${colonyChart(c, ents)}</section>
   <section class="panel"><div class="section-head"><h2>記録</h2><label class="inline-select"><span>種別</span><select id="dtype" data-input="dtype"><option value="">すべて</option>${TYPE_KEYS.map(k => `<option value="${k}" ${S.dtype === k ? 'selected' : ''}>${TYPES[k].label}</option>`).join('')}</select></label></div>
-  ${hist || `<p class="micro" style="margin:0">${S.dtype ? 'この種別の記録はありません。' : 'まだ記録がありません。'}</p>`}</section>`;
+  ${hist || `<p class="micro" style="margin:0">この種別の記録はありません。</p>`}</section>` : ''}`;
 }
 
 /* ---------- view: board ---------- */
@@ -924,12 +946,12 @@ function viewBoard(){
   const start = addDays(b.end, -(b.span - 1));
   const days = Array.from({length:b.span}, (_, i) => addDays(start, i));
   const cw = b.span <= 14 ? 44 : b.span <= 31 ? 30 : 13;
-  const cols = [...S.colonies.values()].filter(c => b.showEnded || c.status !== 'ended' || (c.endDate && c.endDate >= start)).sort(byCode);
+  const cols = sortColonies([...S.colonies.values()].filter(c => b.showEnded || c.status !== 'ended' || (c.endDate && c.endDate >= start)));
   const head = `<div class="page-heading"><h1>期間</h1></div>
   <div class="tool-line"><span class="range">${fmtYMD(start)} 〜 ${fmtYMD(b.end)}</span>
     <div class="actions"><button class="button small secondary" data-action="bshift" data-v="-1" aria-label="前の期間">${ICON.left}</button><button class="button small secondary" data-action="btoday">今日</button><button class="button small secondary" data-action="bshift" data-v="1" aria-label="次の期間">${ICON.right}</button></div></div>
   <div class="tool-line"><div class="segmented tool">${[[14,'2週間'],[31,'1か月'],[92,'3か月']].map(([v, l]) => `<button data-action="bspan" data-v="${v}" aria-pressed="${b.span === v}">${l}</button>`).join('')}</div>
-    <button class="switch" role="switch" aria-checked="${b.showEnded}" data-action="bshow"><span class="switch-track" aria-hidden="true"></span><span class="switch-label">終了したコロニー</span><span class="switch-state" aria-hidden="true">${b.showEnded ? 'オン' : 'オフ'}</span></button></div>`;
+    <button class="switch" role="switch" aria-checked="${b.showEnded}" data-action="bshow"><span class="switch-track" aria-hidden="true"></span><span class="switch-label">終了したコロニー</span><span class="switch-state" aria-hidden="true">${b.showEnded ? 'オン' : 'オフ'}</span></button>${sortSelect('bsort')}</div>`;
   if (!ready()) return head + loadingBlock();
   if (!cols.length) return head + `<p class="empty-state">コロニーを登録すると、日付ごとの記録と飼育条件の期間がここに並びます。</p>`;
   const dayHead = days.map(d => {
@@ -1335,7 +1357,7 @@ function sheetColony(){
   <label class="field stack">種名<input type="text" id="g-sp" value="${h(g.species)}" data-bind="species" list="splist" placeholder="例：Camponotus japonicus（クロオオアリ）" autocomplete="off"></label><datalist id="splist">${species.map(s => `<option value="${h(s)}">`).join('')}</datalist>
   ${species.length ? `<div style="margin:-10px 0 16px"><div class="toggles">${species.slice(0, 6).map(s => `<button class="toggle" data-action="g-sp" data-v="${h(s)}" aria-pressed="${g.species === s}">${h(spShort(s))}</button>`).join('')}</div></div>` : ''}
   <div class="group"><span class="field-caption">入手方法</span><div class="segmented">${ORIGINS.map(v => `<button data-action="g-how" data-v="${v}" aria-pressed="${g.how === v}">${v}</button>`).join('')}</div></div>
-  <div class="form-grid"><label class="field stack">入手日（採集日）<input type="date" id="g-date" value="${h(g.date)}" data-bind="date"></label>
+  <div class="form-grid"><div class="field stack"><label for="g-date">入手日（採集日）</label><span class="key-line"><input type="date" id="g-date" value="${h(g.date)}" data-bind="date">${g.date ? '<button class="button secondary" data-action="g-nodate">空欄にする</button>' : ''}</span>${g.date ? '' : '<span class="field-hint">空欄のまま登録できます</span>'}</div>
   <label class="field stack">採集者・入手元<input type="text" id="g-by" value="${h(g.by)}" data-bind="by" placeholder="例：研究室ストック"></label></div>
   <label class="field stack">採集地・入手場所<input type="text" id="g-place" value="${h(g.place)}" data-bind="place" list="plist" placeholder="例：愛知県名古屋市 東山公園"></label><datalist id="plist">${places.map(s => `<option value="${h(s)}">`).join('')}</datalist>
   <label class="field stack">メモ<span class="field-hint">構成や飼育方法など</span><textarea id="g-notes" data-bind="notes" placeholder="例：女王1、ワーカー約30。石膏巣で飼育">${h(g.notes)}</textarea></label>
@@ -1451,6 +1473,7 @@ const A = {
   'del-colony': () => { if (!G.armDelete) { G.armDelete = true; renderSheet(); return; } deleteColony(G.editId); },
   'g-how': el => { G.how = G.how === el.dataset.v ? '' : el.dataset.v; renderSheet(); },
   'g-sp': el => { G.species = el.dataset.v; renderSheet(); },
+  'g-nodate': () => { G.date = ''; renderSheet(); },
   'g-status': el => { G.status = el.dataset.v; if (G.status === 'ended' && !G.endDate) G.endDate = today(); renderSheet(); },
   'open-colony': el => { closeSheet(); go('colony', el.dataset.id); },
   'export-colony': el => { S.ex.mode = 'colony'; S.ex.colonies = [el.dataset.id]; S.ex.from = S.ex.to = ''; go('export'); },
@@ -1571,7 +1594,7 @@ document.addEventListener('input', ev => {
     const tgt = sheetKind === 'colony' ? G : F;
     if (!tgt) return;
     setPath(tgt, el.dataset.bind, el.value);
-    if (sheetKind === 'colony' && el.dataset.bind === 'date' && !G.editId && /^\d{8}-\d+$/.test(G.code)) { G.code = nextCode(el.value); renderSheet(); }
+    if (sheetKind === 'colony' && el.dataset.bind === 'date') { if (el.value && !G.editId && /^\d{8}-\d+$/.test(G.code)) G.code = nextCode(el.value); renderSheet(); }
     else if (sheetKind === 'entry' && (el.dataset.bind === 'date' || el.dataset.bind === 'endDate')) renderSheet();
     else if (/^cond\.steps\.\d+\.h$/.test(el.dataset.bind)) { clearTimeout(qT); qT = setTimeout(renderSheet, 500); }
     return;
@@ -1594,6 +1617,7 @@ document.addEventListener('change', ev => {
     case 'frange': S.f.range = el.value; if (el.value !== 'date') S.f.date = ''; else if (!S.f.date) S.f.date = today(); S.limit = 120; renderAll(); break;
     case 'fdate': S.f.date = el.value; renderAll(); break;
     case 'fcol': S.f.colony = el.value; renderAll(); break;
+    case 'csort': S.csort = el.value; lsSet('nestbook-csort', el.value); renderAll(); break;
     case 'dtype': S.dtype = el.value; renderAll(); break;
     case 'period': F.period = el.checked; renderSheet(); break;
     case 'closePrev': F.closePrev = el.checked; break;
