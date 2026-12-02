@@ -158,7 +158,8 @@ input.num{width:4.2em;text-align:right;padding:0 8px}
 .segmented.tool button{min-height:var(--h-tool)}
 .segmented.fill{display:grid;grid-template-columns:repeat(var(--n),1fr);padding-right:1px}
 .toggles{display:flex;flex-wrap:wrap;gap:6px}
-.toggle{display:inline-flex;align-items:center;gap:6px;min-height:var(--h-row);padding:0 9px;border:1px solid var(--control-line);background:var(--surface);color:var(--ink);font-size:var(--text-sm);white-space:nowrap}
+.toggle{display:inline-flex;align-items:center;gap:6px;min-height:var(--h-row);max-width:100%;padding:0 9px;border:1px solid var(--control-line);background:var(--surface);color:var(--ink);font-size:var(--text-sm);white-space:nowrap;text-align:left}
+.toggle .tc{white-space:normal;overflow-wrap:anywhere;min-width:0}
 .toggle::before{content:"";width:11px;height:11px;border:1.5px solid currentColor;flex:none}
 .toggle[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--page)}
 .toggle[aria-pressed=true]::before{border:0;height:6px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(-45deg)}
@@ -196,17 +197,21 @@ input.num{width:4.2em;text-align:right;padding:0 8px}
 .item-row:hover{background:var(--pale)}
 .item-row.is-current{background:var(--selected);box-shadow:inset 3px 0 0 var(--accent)}
 .item-topline{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-bottom:2px;font-size:var(--text-sm);color:var(--muted)}
+.item-topline > span{overflow-wrap:anywhere;min-width:0}
+h1{overflow-wrap:anywhere}
 .item-row h3{font-size:var(--text-lg);overflow-wrap:anywhere}
 .item-sub{margin:2px 0 0;font-size:var(--text-sm);color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;white-space:pre-wrap}
 .item-meta{display:flex;flex-wrap:wrap;gap:2px 16px;margin:3px 0 0;font-size:var(--text-xs);color:var(--muted)}
 .item-meta .open{color:var(--ink);font-weight:700}
 
 /* colony list: one row per colony */
-.colony-head,.colony-row{display:grid;grid-template-columns:8.5em minmax(0,1.1fr) minmax(0,1fr) 6.5em;gap:4px 16px;align-items:baseline;padding:10px 12px}
+.colony-table{display:grid;grid-template-columns:fit-content(18em) minmax(0,1.1fr) minmax(0,1fr) auto;column-gap:16px}
+.colony-head,.colony-row{grid-column:1 / -1;display:grid;grid-template-columns:subgrid;row-gap:4px;align-items:baseline;padding:10px 12px}
+@supports not (grid-template-columns:subgrid){.colony-head,.colony-row{grid-template-columns:11em minmax(0,1.1fr) minmax(0,1fr) 6.5em;column-gap:16px}}
 .colony-head{padding-block:6px;font-size:var(--text-xs);font-weight:700;color:var(--muted);border-bottom:1px solid var(--line)}
 .colony-row{width:100%;border:0;border-bottom:1px solid var(--line);background:var(--surface);text-align:left}
 .colony-row:hover{background:var(--pale)}
-.colony-row .cid{font-size:var(--text-lg);font-weight:700;white-space:nowrap}
+.colony-row .cid{font-size:var(--text-lg);font-weight:700;overflow-wrap:anywhere;min-width:0;line-height:1.35}
 .colony-row .csp{font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .colony-row .cnow{font-size:var(--text-sm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .colony-row .cnow.none,.colony-row .clast{font-size:var(--text-sm);color:var(--muted)}
@@ -243,7 +248,7 @@ input.num{width:4.2em;text-align:right;padding:0 8px}
 .tool-line{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:10px}
 .tool-line .range{font-size:var(--text-md);font-weight:700;margin-right:auto}
 .board-scroll{overflow-x:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.board{display:grid;grid-template-columns:104px calc(var(--cw) * var(--n));min-width:max-content}
+.board{display:grid;grid-template-columns:var(--nw,104px) calc(var(--cw) * var(--n));min-width:max-content}
 .b-corner,.b-name{position:sticky;left:0;z-index:3;background:var(--surface);border-right:1px solid var(--line)}
 .b-corner{font-size:var(--text-xs);color:var(--muted);padding:6px 8px;display:flex;align-items:flex-end;border-bottom:1px solid var(--line)}
 .b-days{display:grid;grid-template-columns:repeat(var(--n),var(--cw));border-bottom:1px solid var(--line)}
@@ -251,10 +256,10 @@ input.num{width:4.2em;text-align:right;padding:0 8px}
 .b-day small{font-size:var(--text-xs);color:var(--muted)}
 .b-day .mo{font-weight:700}
 .b-day.td{background:var(--selected);font-weight:700}
-.b-name{border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);text-align:left;padding:4px 8px;display:flex;flex-direction:column;justify-content:center;min-width:0;height:46px}
-.b-name .c{font-size:var(--text-sm);font-weight:700;white-space:nowrap}
+.b-name{border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);text-align:left;padding:4px 8px;display:flex;flex-direction:column;justify-content:center;min-width:0;min-height:46px}
+.b-name .c{font-size:var(--text-sm);font-weight:700;line-height:1.3;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .b-name small{font-size:var(--text-xs);color:var(--muted);font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.b-track{position:relative;display:grid;grid-template-columns:repeat(var(--n),var(--cw));border-bottom:1px solid var(--line);height:46px}
+.b-track{position:relative;display:grid;grid-template-columns:repeat(var(--n),var(--cw));border-bottom:1px solid var(--line);min-height:46px}
 .b-cell{border:0;border-right:1px solid var(--line);background:var(--surface);position:relative;padding:0;min-width:0}
 .b-cell:hover{background:var(--pale)}
 .b-cell.off{background:repeating-linear-gradient(135deg,transparent 0 4px,var(--line) 4px 5px)}
@@ -293,7 +298,7 @@ input.num{width:4.2em;text-align:right;padding:0 8px}
 .toast-stack{position:fixed;right:20px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:70;display:flex;flex-direction:column;align-items:flex-end;gap:8px;max-width:min(440px,calc(100vw - 32px));pointer-events:none}
 .toast{pointer-events:auto;display:flex;align-items:flex-start;gap:10px;margin:0;padding:10px 14px;border-left:3px solid var(--ok);background:var(--surface);box-shadow:0 6px 20px rgba(20,30,50,.18);font-size:var(--text-md);transition:opacity .4s}
 .toast.error{border-left-color:var(--danger-line);color:var(--danger)}
-.toast > span{flex:1}
+.toast > span{flex:1;min-width:0;overflow-wrap:anywhere}
 .toast-close{border:0;background:none;padding:0 2px;font-size:18px;line-height:1;color:var(--muted)}
 
 /* ---------- export ---------- */
@@ -313,7 +318,8 @@ input.num{width:4.2em;text-align:right;padding:0 8px}
 .rp table{width:100%;border-collapse:collapse}
 .rp th{font-size:7.5pt;color:#555;text-align:left;font-weight:700;border-bottom:.6pt solid #555;padding:.6mm 1.2mm}
 .rp td{border-bottom:.3pt solid #bbb;padding:.8mm 1.2mm;vertical-align:top;overflow-wrap:anywhere}
-.rp td.d,.rp td.c{white-space:nowrap;font-size:8pt}
+.rp td.d{white-space:nowrap;font-size:8pt}
+.rp td.c{font-size:8pt;max-width:32mm;overflow-wrap:anywhere}
 .rp td.t{white-space:nowrap;font-size:8pt}
 .rp tr.cont td.d{color:transparent}
 .rp .tg{display:inline-block;border:.5pt solid #444;padding:0 1mm;font-size:7pt;line-height:1.35}
@@ -345,8 +351,9 @@ input.num{width:4.2em;text-align:right;padding:0 8px}
   .inline-select select{flex:1;min-width:0;max-width:none}
   .add-button{bottom:calc(var(--tabbar) + 12px + env(safe-area-inset-bottom,0px));right:max(16px,env(safe-area-inset-right,0px))}
   .toast-stack{left:16px;right:16px;bottom:calc(var(--tabbar) + 64px + env(safe-area-inset-bottom,0px));align-items:stretch;max-width:none}
+  .colony-table{display:block}
   .colony-head{display:none}
-  .colony-row{grid-template-columns:auto minmax(0,1fr);gap:0 12px;padding:10px 4px}
+  .colony-row{grid-template-columns:fit-content(62%) minmax(0,1fr);gap:0 12px;padding:10px 4px}
   .colony-row .cnow,.colony-row .clast{grid-column:1 / -1}
   .colony-row .cnow{margin-top:2px}
   .colony-row .clast{font-size:var(--text-xs)}
@@ -859,7 +866,7 @@ function viewColonies(){
     const nowCell = c.status === 'ended' ? `<span class="cnow none">${fmtYMD(c.endDate)} 終了${c.endReason ? '・' + h(c.endReason) : ''}</span>` : `<span class="cnow">${h(now.join('、'))}</span>`;
     return `<button class="colony-row ${c.status === 'ended' ? 'ended' : ''}" data-action="open-colony" data-id="${h(c.id)}"><span class="cid">${h(c.code)}</span><span class="csp">${h(c.species)}</span>${nowCell}<span class="clast">${last ? '最終 ' + fmtShort(last) : ''}</span></button>`;
   }).join('');
-  return modeNotice() + head + tools + (list.length ? `<div class="colony-head"><span>ID</span><span>種名</span><span>${S.cf.tab === 'ended' ? '終了' : '現在の飼育条件'}</span><span>最終記録</span></div><div>${rows}</div>` : `<p class="empty-state">${q ? '検索語に合うコロニーはありません。' : S.cf.tab === 'ended' ? '終了したコロニーはありません。' : '飼育中のコロニーはありません。'}</p>`);
+  return modeNotice() + head + tools + (list.length ? `<div class="colony-table"><div class="colony-head"><span>ID</span><span>種名</span><span>${S.cf.tab === 'ended' ? '終了' : '現在の飼育条件'}</span><span>最終記録</span></div>${rows}</div>` : `<p class="empty-state">${q ? '検索語に合うコロニーはありません。' : S.cf.tab === 'ended' ? '終了したコロニーはありません。' : '飼育中のコロニーはありません。'}</p>`);
 }
 
 /* colony order: shared by the colony list and the period board, remembered on this device */
@@ -982,9 +989,11 @@ function viewBoard(){
       if (lv > 1) return '';
       return `<span class="b-bar ${lv ? 'l1' : ''} ${endFor(e, c.id) ? '' : 'open'}" style="left:${diff(start, s) * cw + 1}px;width:${(diff(s, f) + 1) * cw - 3}px">${h(condShort(e.cond))}</span>`;
     }).join('');
-    return `<button class="b-name" data-action="open-colony" data-id="${h(c.id)}"><span class="c">${h(c.code)}</span><small>${h(spShort(c.species))}</small></button><div class="b-track">${cells}${bars}</div>`;
+    return `<button class="b-name" data-action="open-colony" data-id="${h(c.id)}" title="${h(c.code + (c.species ? '　' + c.species : ''))}"><span class="c">${h(c.code)}</span><small>${h(spShort(c.species))}</small></button><div class="b-track">${cells}${bars}</div>`;
   }).join('');
-  return head + `<div class="board-scroll"><div class="board" style="--cw:${cw}px;--n:${b.span}"><div class="b-corner">コロニー</div><div class="b-days">${dayHead}</div>${rows}</div></div>
+  const longest = Math.max(0, ...cols.map(c => (c.code || '').length));
+  const nameW = Math.round(Math.min(Math.max(104, longest * 8 + 20), window.innerWidth <= 700 ? 150 : 230));
+  return head + `<div class="board-scroll"><div class="board" style="--cw:${cw}px;--n:${b.span};--nw:${nameW}px"><div class="b-corner">コロニー</div><div class="b-days">${dayHead}</div>${rows}</div></div>
   <div class="legend"><span><span class="lb"></span>飼育条件の期間（右端が点線は継続中）</span><span>${cw >= 30 ? '飼＝飼育　実＝実験　保＝保存　メ＝メモ' : '■＝記録あり'}</span><span>日付を押すと、その日の全コロニーの記録を表示します。</span></div>`;
 }
 
@@ -1111,7 +1120,7 @@ function viewExport(){
     <div class="group"><span class="field-caption">まとめ方</span><div class="segmented tall"><button data-action="ex-mode" data-v="colony" aria-pressed="${ex.mode === 'colony'}">コロニーごとの履歴</button><button data-action="ex-mode" data-v="range" aria-pressed="${ex.mode === 'range'}">日付・期間で全コロニー</button></div></div>
     ${ex.mode === 'range' ? `<div class="group"><span class="field-caption">期間</span><div class="segmented">${[['today','今日'],['yesterday','昨日'],['week','今週'],['month','今月'],['lastmonth','先月'],['custom','日付を指定']].map(([v, l]) => `<button data-action="ex-preset" data-v="${v}" aria-pressed="${ex.preset === v}">${l}</button>`).join('')}</div>${ex.preset !== 'custom' ? `<p class="micro">${fmtYMD(from)} 〜 ${fmtYMD(to)}</p>` : ''}</div>` : ''}
     ${ex.mode === 'colony' || ex.preset === 'custom' ? `<div class="form-grid"><label class="field stack">開始日${ex.mode === 'colony' ? '<span class="field-hint">空欄なら最初の記録から</span>' : ''}<input type="date" id="exf" value="${h(ex.from)}" data-input="exf"></label><label class="field stack">終了日${ex.mode === 'colony' ? '<span class="field-hint">空欄なら最新の記録まで</span>' : ''}<input type="date" id="ext" value="${h(ex.to)}" data-input="ext"></label></div>` : ''}
-    <div class="group"><span class="field-caption">${ex.mode === 'colony' ? 'コロニー（複数選べます）' : 'コロニー（選ばなければ全コロニー）'}</span><div class="toggles">${cols.map(c => `<button class="toggle" data-action="ex-col" data-id="${h(c.id)}" aria-pressed="${ex.colonies.includes(c.id)}">${h(c.code)}</button>`).join('') || '<span class="micro">コロニーがまだありません。</span>'}</div></div>
+    <div class="group"><span class="field-caption">${ex.mode === 'colony' ? 'コロニー（複数選べます）' : 'コロニー（選ばなければ全コロニー）'}</span><div class="toggles">${cols.map(c => `<button class="toggle" data-action="ex-col" data-id="${h(c.id)}" aria-pressed="${ex.colonies.includes(c.id)}"><span class="tc">${h(c.code)}</span></button>`).join('') || '<span class="micro">コロニーがまだありません。</span>'}</div></div>
     <div class="group"><span class="field-caption">含める種別</span><div class="toggles">${TYPE_KEYS.map(k => `<button class="toggle" data-action="ex-type" data-v="${k}" aria-pressed="${ex.types.includes(k)}">${TYPES[k].label}</button>`).join('')}</div></div>
     <div class="form-grid"><div class="group"><span class="field-caption">用紙</span><div class="segmented"><button data-action="ex-paper" data-v="a4" aria-pressed="${ex.paper === 'a4'}">A4</button><button data-action="ex-paper" data-v="note" aria-pressed="${ex.paper === 'note'}">ノート貼付用（幅150mm）</button></div></div>
     <div class="group"><span class="field-caption">内容</span><div class="segmented"><button data-action="ex-detail" data-v="sum" aria-pressed="${ex.detail === 'sum'}">1行に要約</button><button data-action="ex-detail" data-v="full" aria-pressed="${ex.detail === 'full'}">全文</button></div></div></div>
@@ -1285,7 +1294,7 @@ function sheetEntry(){
   const body = `
     <div class="group"><span class="field-caption">種別</span><div class="segmented tall fill" style="--n:5">${TYPE_KEYS.map(k => `<button data-action="set-type" data-v="${k}" aria-pressed="${f.type === k}">${TYPES[k].label}</button>`).join('')}</div></div>
     <div class="group"><span class="field-caption">コロニー${f.type === 'note' ? '<span class="field-hint">　選ばなければ全体へのメモ</span>' : '<span class="field-hint">　複数選べます</span>'}</span>
-      <div class="toggles">${shownIds.map(id => { const c = colonyOf(id); return `<button class="toggle" data-action="pick-col" data-id="${h(id)}" aria-pressed="${f.colonies.includes(id)}">${h(c.code)}<small>${h(spShort(c.species))}</small></button>`; }).join('')}
+      <div class="toggles">${shownIds.map(id => { const c = colonyOf(id); return `<button class="toggle" data-action="pick-col" data-id="${h(id)}" aria-pressed="${f.colonies.includes(id)}"><span class="tc">${h(c.code)}</span><small>${h(spShort(c.species))}</small></button>`; }).join('')}
       <button class="pick" data-action="picker" aria-expanded="${f.pickerOpen}">${f.pickerOpen ? '一覧を閉じる' : '一覧から選ぶ'}</button>${canWrite() ? '<button class="pick" data-action="new-colony-inline">コロニーを登録</button>' : ''}</div>
       ${f.pickerOpen ? `<input type="search" id="pq" style="margin-top:8px;width:100%" placeholder="ID・種名で絞り込み" value="${h(f.pickerQ)}" data-input="pq" autocomplete="off"><div class="picker-list">${allCols.map(c => `<label><input type="checkbox" data-action="pick-col" data-id="${h(c.id)}" ${f.colonies.includes(c.id) ? 'checked' : ''}><b>${h(c.code)}</b><small>${h(c.species || '')}${c.status === 'ended' ? '・終了' : ''}</small></label>`).join('') || '<label>該当するコロニーはありません</label>'}</div>` : ''}
     </div>
