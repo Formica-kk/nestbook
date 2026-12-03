@@ -125,8 +125,8 @@ main{padding:28px max(32px,env(safe-area-inset-right,0px)) 96px 32px;max-width:1
 .icon-button svg{width:18px;height:18px}
 
 /* ---------- fields ---------- */
-input[type=text],input[type=search],input[type=date],input:not([type]),select,textarea{min-height:var(--h-field);padding:0 10px;border:1px solid var(--control-line);background:var(--surface);font-size:16px;max-width:100%}
-@media (min-width:701px){input[type=text],input[type=search],input[type=date],input:not([type]),select,textarea{font-size:var(--text-md)}}
+input[type=text],input[type=search],input[type=date],input[type=url],input[type=password],input:not([type]),select,textarea{min-height:var(--h-field);padding:0 10px;border:1px solid var(--control-line);background:var(--surface);font-size:16px;max-width:100%}
+@media (min-width:701px){input[type=text],input[type=search],input[type=date],input[type=url],input[type=password],input:not([type]),select,textarea{font-size:var(--text-md)}}
 textarea{padding:8px 10px;min-height:6em;width:100%;resize:vertical;line-height:1.6}
 .field{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px 8px;max-width:100%;font-size:var(--text-sm);font-weight:700}
 .field.stack{display:flex;flex-direction:column;align-items:stretch;gap:4px;margin:0 0 16px}
@@ -369,6 +369,20 @@ h1{overflow-wrap:anywhere}
   .preview-paper{box-shadow:none;padding:0;width:auto;zoom:1!important}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* custom menus: tap an option and the menu closes (no native wheel picker) */
+details.msel{position:relative;display:inline-flex;max-width:100%;min-width:0}
+details.msel > summary{list-style:none;cursor:pointer;display:flex;width:100%;padding-right:10px;user-select:none;-webkit-user-select:none}
+details.msel > summary::-webkit-details-marker{display:none}
+details.msel > summary b{flex:1;min-width:0;padding:0 6px;font-weight:400;font-size:var(--text-sm);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+details.msel > summary::after{content:"";flex:none;width:6px;height:6px;border:solid var(--muted);border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+details.msel[open] > summary::after{transform:translateY(1px) rotate(-135deg)}
+.msel-list{position:absolute;z-index:40;top:calc(100% + 4px);left:0;min-width:100%;width:max-content;max-width:min(360px,calc(100vw - 32px));max-height:min(60vh,380px);overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;padding:4px 0;background:var(--surface);border:1px solid var(--control-line);box-shadow:0 6px 18px #00000024}
+.msel-list.to-left{left:auto;right:0}
+.msel-list button{display:block;width:100%;min-height:var(--h-field);padding:8px 14px;border:0;background:none;color:var(--ink);text-align:left;font-size:var(--text-md);overflow-wrap:anywhere}
+.msel-list button:hover{background:var(--pale)}
+.msel-list button[aria-selected=true]{background:var(--selected);font-weight:700}
+button,summary,label,a{touch-action:manipulation}
+@media (max-width:700px){.search-line > details.msel{flex:1 1 auto}.inline-select input{font-size:16px}}
 @media print{.notice,.page-heading{display:none!important}.preview-paper.note{width:150mm!important}}
 .key-line{display:flex;gap:8px;align-items:center}
 .key-line input{flex:1;min-width:0}
@@ -398,6 +412,7 @@ h1{overflow-wrap:anywhere}
 (() => {
 'use strict';
 /* ---------- constants ---------- */
+const APP_VERSION = '2026-12-03';
 const TYPES = {
   care:{label:'飼育', mark:'飼'},
   cond:{label:'条件', mark:'条'},
@@ -710,6 +725,10 @@ function readHash(){
 }
 function go(view, id){
   const hash = view === 'colony' ? 'colony-' + id : view;
+  if (history.state && history.state.nbDrawer) {
+    try { history.replaceState(null, '', location.pathname + location.search + '#' + hash); } catch {}
+    readHash(); renderAll(); window.scrollTo(0, 0); return;
+  }
   if (location.hash.slice(1) !== hash) location.hash = hash; else { readHash(); renderAll(); }
   window.scrollTo(0, 0);
 }
@@ -744,11 +763,29 @@ function renderAll(){
   const showBack = S.view === 'colony';
   $('#topback').hidden = !showBack;
   $('.topbar').classList.toggle('has-back', showBack);
-  const ae = document.activeElement, aid = ae && ae.id, sel = ae && 'selectionStart' in ae ? [ae.selectionStart, ae.selectionEnd] : null;
-  $('#view').innerHTML = ({log:viewLog, colonies:viewColonies, colony:viewColony, board:viewBoard, export:viewExport, settings:viewSettings}[S.view] || viewLog)();
+  const view = $('#view');
+  const html = ({log:viewLog, colonies:viewColonies, colony:viewColony, board:viewBoard, export:viewExport, settings:viewSettings}[S.view] || viewLog)();
+  // While someone is typing or a date picker is open in the page, only swap the parts marked data-region,
+  // so the focused field (and the phone keyboard or picker attached to it) is never replaced.
+  const ae = document.activeElement;
+  const typing = ae && ae !== document.body && view.contains(ae) && ae.matches('input:not([type=checkbox]):not([type=file]):not([type=radio]), textarea');
+  if (typing && patchRegions(view, html)) { fitPreview(); return; }
+  const keepX = new Map();
+  view.querySelectorAll('.board-scroll, .chart-wrap').forEach(n => keepX.set(n.className, n.scrollLeft));
+  const openMenu = view.querySelector('details.msel[open]')?.dataset.key;
+  view.innerHTML = html;
   fitPreview();
   if (S.boardScroll) { const bs = $('.board-scroll'); if (bs) { bs.scrollLeft = bs.scrollWidth; S.boardScroll = false; } }
-  if (aid && !ae.closest('#layer')) { const n = document.getElementById(aid); if (n && n !== ae) { n.focus({preventScroll:true}); if (sel && n.setSelectionRange) try { n.setSelectionRange(sel[0], sel[1]); } catch {} } }
+  else view.querySelectorAll('.board-scroll, .chart-wrap').forEach(n => { if (keepX.has(n.className)) n.scrollLeft = keepX.get(n.className); });
+  if (openMenu) { const m = view.querySelector(`details.msel[data-key="${openMenu}"]`); if (m) m.open = true; }
+}
+function patchRegions(view, html){
+  const regs = [...view.querySelectorAll('[data-region]')];
+  const tmp = document.createElement('div'); tmp.innerHTML = html;
+  const next = [...tmp.querySelectorAll('[data-region]')];
+  if (!regs.length || regs.length !== next.length || regs.some((r, i) => r.dataset.region !== next[i].dataset.region)) return false;
+  regs.forEach((r, i) => { if (r.innerHTML !== next[i].innerHTML) r.innerHTML = next[i].innerHTML; });
+  return true;
 }
 function fitPreview(){
   const w = $('.preview-wrap'), p = $('.preview-paper');
@@ -763,7 +800,22 @@ function loadingBlock(){
   if (ready()) return '';
   return S.stale ? `<div class="notice warning"><span>記録を読み込めていません。通信状態を確かめてください。つながると自動で表示します。</span></div>` : `<p class="empty-state">記録を読み込んでいます。</p>`;
 }
-function modeNotice(){
+function versionNotice(){
+  return S.newVersion ? `<div class="notice"><span>新しい版（${h(S.newVersion)}）を公開済みです。読み込み直すと反映されます。</span><button class="button small" data-action="reload">読み込み直す</button></div>` : '';
+}
+let lastVersionCheck = 0;
+async function checkVersion(){
+  if (!/^https?:$/.test(location.protocol) || Date.now() - lastVersionCheck < 30 * 60000) return;
+  lastVersionCheck = Date.now();
+  try {
+    const t = await (await fetch(location.pathname + '?vc=' + Date.now(), {cache:'no-store'})).text();
+    const m = t.match(/const APP_VERSION = '([^']+)'/);
+    if (m && m[1] !== APP_VERSION && m[1] !== S.newVersion) { S.newVersion = m[1]; renderAll(); }
+  } catch {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkVersion(); });
+function modeNotice(){ return versionNotice() + modeNotice0(); }
+function modeNotice0(){
   if (S.mode !== 'sheet') return `<div class="notice warning"><span>記録の保存先（Googleスプレッドシート）がまだ設定されていません。</span><button class="button small secondary" data-action="nav" data-view="settings">設定を開く</button></div>`;
   if (S.sync.state === 'error') return `<div class="notice warning"><span>スプレッドシートと同期できません。${h(syncErrText(S.sync.error))}記録はこの端末に控えてあり、つながると送ります。</span><button class="button small secondary" data-action="nav" data-view="settings">設定を開く</button></div>`;
   if (S.sync.state === 'offline' && S.sync.pending) return `<div class="notice warning"><span>スプレッドシートに接続できないため、${S.sync.pending}件をこの端末に控えています。つながると自動で送ります。</span></div>`;
@@ -831,10 +883,10 @@ function viewLog(){
   const cols = [...S.colonies.values()].sort(byCode);
   const filters = `<div class="filter-bar no-print"><div class="search-line">
     <label class="search-field">${ICON.search}<span class="visually-hidden">検索</span><input type="search" id="q" placeholder="ID・種名・内容・メモ・日付を検索" value="${h(f.q)}" data-input="q" autocomplete="off"><button type="button" class="search-clear" data-action="qclear" aria-label="検索語を消す" ${f.q ? '' : 'hidden'}>×</button></label>
-    <label class="inline-select"><span>種別</span><select id="ftype" data-input="ftype"><option value="">すべて</option>${TYPE_KEYS.map(k => `<option value="${k}" ${f.type === k ? 'selected' : ''}>${TYPES[k].label}</option>`).join('')}</select></label>
-    <label class="inline-select"><span>期間</span><select id="frange" data-input="frange">${[['all','全期間'],['7','直近7日'],['30','直近30日'],['date','日付を指定']].map(([v, l]) => `<option value="${v}" ${f.range === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    ${menuSelect('ftype', '種別', TYPE_OPTS(), f.type)}
+    ${menuSelect('frange', '期間', [['all','全期間'],['7','直近7日'],['30','直近30日'],['date','日付を指定']], f.range)}
     ${f.range === 'date' ? `<label class="inline-select"><span>日付</span><input type="date" id="fdate" value="${h(f.date)}" data-input="fdate"></label>` : ''}
-    <label class="inline-select"><span>コロニー</span><select id="fcol" data-input="fcol"><option value="">すべて</option>${cols.map(c => `<option value="${h(c.id)}" ${f.colony === c.id ? 'selected' : ''}>${h(c.code)}</option>`).join('')}</select></label>
+    ${menuSelect('fcol', 'コロニー', [['', 'すべて'], ...cols.map(c => [c.id, c.code])], f.colony)}
   </div></div>`;
   const list = filteredEntries();
   const filtered = f.q || f.type || f.range !== 'all' || f.colony;
@@ -843,7 +895,7 @@ function viewLog(){
     ? `<div class="list-meta"><span>${filtered ? `${list.length}件が該当` : `${list.length}件`}</span>${filtered ? '<button class="text-button" data-action="fclear">絞り込みを解除</button>' : ''}</div>` + (S.logTab === 'open' ? `<div class="item-list">${shown.map(e => entryRow(e, {date:true})).join('')}</div>` : groupByDate(shown))
       + (list.length > S.limit ? `<div class="actions" style="margin-top:14px"><button class="button secondary" data-action="more">次の${Math.min(200, list.length - S.limit)}件を表示（残り${list.length - S.limit}件）</button></div>` : '')
     : `<p class="empty-state">${S.logTab === 'open' && !filtered ? '継続中の飼育条件はありません。記録を追加するときに種別「条件」を選ぶと、終わりを未定のまま記録できます。' : '条件に合う記録はありません。'}</p>${filtered ? '<button class="text-button" data-action="fclear">絞り込みを解除</button>' : ''}`;
-  return modeNotice() + sampleNotice() + head + filters + body;
+  return modeNotice() + sampleNotice() + `<div data-region="head">${head}</div>` + filters + `<div data-region="results">${body}</div>`;
 }
 
 /* ---------- view: colonies ---------- */
@@ -857,7 +909,7 @@ function viewColonies(){
   const list = sortColonies(all.filter(c => (S.cf.tab === 'all' || (S.cf.tab === 'ended') === (c.status === 'ended')) && (!q || (c.code + ' ' + c.species + ' ' + (c.origin?.place || '') + ' ' + (c.origin?.by || '')).toLowerCase().includes(q))));
   const tools = `<div class="filter-bar"><div class="search-line">
     <label class="search-field">${ICON.search}<span class="visually-hidden">検索</span><input type="search" id="cq" placeholder="ID・種名・採集地・入手元を検索" value="${h(S.cf.q)}" data-input="cq" autocomplete="off"><button type="button" class="search-clear" data-action="cqclear" aria-label="検索語を消す" ${S.cf.q ? '' : 'hidden'}>×</button></label>
-    ${sortSelect('csort')}
+    ${sortSelect()}
     </div></div>`;
   if (!all.length) return modeNotice() + head + `<p class="empty-state">右下の「コロニーを登録」で登録すると、ここに1行ずつ並びます。</p>`;
   const rows = list.map(c => {
@@ -866,7 +918,7 @@ function viewColonies(){
     const nowCell = c.status === 'ended' ? `<span class="cnow none">${fmtYMD(c.endDate)} 終了${c.endReason ? '・' + h(c.endReason) : ''}</span>` : `<span class="cnow">${h(now.join('、'))}</span>`;
     return `<button class="colony-row ${c.status === 'ended' ? 'ended' : ''}" data-action="open-colony" data-id="${h(c.id)}"><span class="cid">${h(c.code)}</span><span class="csp">${h(c.species)}</span>${nowCell}<span class="clast">${last ? '最終 ' + fmtShort(last) : ''}</span></button>`;
   }).join('');
-  return modeNotice() + head + tools + (list.length ? `<div class="colony-table"><div class="colony-head"><span>ID</span><span>種名</span><span>${S.cf.tab === 'ended' ? '終了' : '現在の飼育条件'}</span><span>最終記録</span></div>${rows}</div>` : `<p class="empty-state">${q ? '検索語に合うコロニーはありません。' : S.cf.tab === 'ended' ? '終了したコロニーはありません。' : '飼育中のコロニーはありません。'}</p>`);
+  return modeNotice() + `<div data-region="head">${head}</div>` + tools + `<div data-region="results">` + (list.length ? `<div class="colony-table"><div class="colony-head"><span>ID</span><span>種名</span><span>${S.cf.tab === 'ended' ? '終了' : '現在の飼育条件'}</span><span>最終記録</span></div>${rows}</div>` : `<p class="empty-state">${q ? '検索語に合うコロニーはありません。' : S.cf.tab === 'ended' ? '終了したコロニーはありません。' : '飼育中のコロニーはありません。'}</p>`) + '</div>';
 }
 
 /* colony order: shared by the colony list and the period board, remembered on this device */
@@ -884,7 +936,12 @@ function sortColonies(list){
   }[S.csort] || byId;
   return list.sort((a, b) => (a.status === 'ended') - (b.status === 'ended') || cmp(a, b));
 }
-const sortSelect = id => `<label class="inline-select"><span>並び順</span><select id="${id}" data-input="csort">${CSORTS.map(([v, l]) => `<option value="${v}" ${S.csort === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
+function menuSelect(key, label, options, value){
+  const cur = options.find(o => o[0] === value) || options[0];
+  return `<details class="msel" data-key="${key}"><summary class="inline-select"><span>${label}</span><b>${h(cur[1])}</b></summary><div class="msel-list" role="listbox" aria-label="${label}">${options.map(([v, l]) => `<button role="option" aria-selected="${v === value}" data-action="msel" data-key="${key}" data-v="${h(v)}">${h(l)}</button>`).join('')}</div></details>`;
+}
+const sortSelect = () => menuSelect('csort', '並び順', CSORTS, S.csort);
+const TYPE_OPTS = () => [['', 'すべて'], ...TYPE_KEYS.map(k => [k, TYPES[k].label])];
 
 /* ---------- view: colony detail ---------- */
 function colonyChart(c, ents){
@@ -943,7 +1000,7 @@ function viewColony(){
   </dl></section>` : ''}
   ${open.length ? `<section class="panel"><h2>現在の飼育条件</h2><div>${open.map(e => `<div class="now-row"><button class="t" data-action="entry" data-id="${h(e.id)}"><b>${h(condText(e.cond) || e.text || '飼育条件')}</b><span>${fmtYMD(e.date)}から ${diff(e.date, today()) + 1}日目</span></button>${canWrite() ? `<button class="row-button" data-action="end-cond" data-id="${h(e.id)}" data-cid="${h(c.id)}">今日で終了</button>` : ''}</div>`).join('')}</div></section>` : ''}
   ${ents.length ? `<section class="panel"><h2>履歴チャート</h2>${colonyChart(c, ents)}</section>
-  <section class="panel"><div class="section-head"><h2>記録</h2><label class="inline-select"><span>種別</span><select id="dtype" data-input="dtype"><option value="">すべて</option>${TYPE_KEYS.map(k => `<option value="${k}" ${S.dtype === k ? 'selected' : ''}>${TYPES[k].label}</option>`).join('')}</select></label></div>
+  <section class="panel"><div class="section-head"><h2>記録</h2>${menuSelect('dtype', '種別', TYPE_OPTS(), S.dtype)}</div>
   ${hist || `<p class="micro" style="margin:0">この種別の記録はありません。</p>`}</section>` : ''}`;
 }
 
@@ -958,7 +1015,7 @@ function viewBoard(){
   <div class="tool-line"><span class="range">${fmtYMD(start)} 〜 ${fmtYMD(b.end)}</span>
     <div class="actions"><button class="button small secondary" data-action="bshift" data-v="-1" aria-label="前の期間">${ICON.left}</button><button class="button small secondary" data-action="btoday">今日</button><button class="button small secondary" data-action="bshift" data-v="1" aria-label="次の期間">${ICON.right}</button></div></div>
   <div class="tool-line"><div class="segmented tool">${[[14,'2週間'],[31,'1か月'],[92,'3か月']].map(([v, l]) => `<button data-action="bspan" data-v="${v}" aria-pressed="${b.span === v}">${l}</button>`).join('')}</div>
-    <button class="switch" role="switch" aria-checked="${b.showEnded}" data-action="bshow"><span class="switch-track" aria-hidden="true"></span><span class="switch-label">終了したコロニー</span><span class="switch-state" aria-hidden="true">${b.showEnded ? 'オン' : 'オフ'}</span></button>${sortSelect('bsort')}</div>`;
+    <button class="switch" role="switch" aria-checked="${b.showEnded}" data-action="bshow"><span class="switch-track" aria-hidden="true"></span><span class="switch-label">終了したコロニー</span><span class="switch-state" aria-hidden="true">${b.showEnded ? 'オン' : 'オフ'}</span></button>${sortSelect()}</div>`;
   if (!ready()) return head + loadingBlock();
   if (!cols.length) return head + `<p class="empty-state">コロニーを登録すると、日付ごとの記録と飼育条件の期間がここに並びます。</p>`;
   const dayHead = days.map(d => {
@@ -1126,8 +1183,8 @@ function viewExport(){
     <div class="group"><span class="field-caption">内容</span><div class="segmented"><button data-action="ex-detail" data-v="sum" aria-pressed="${ex.detail === 'sum'}">1行に要約</button><button data-action="ex-detail" data-v="full" aria-pressed="${ex.detail === 'full'}">全文</button></div></div></div>
     <p class="micro" style="margin:0">飼育条件は日ごとに書かず、期間を1行にまとめて出力します。</p>
   </section>
-  <div class="section-head no-print"><h2 style="font-size:var(--text-lg)">プレビュー</h2><span class="micro" style="margin:0">約${r.pages}ページ（${ex.paper === 'a4' ? 'A4' : 'ノート貼付用'}）</span></div>
-  <div class="preview-wrap"><div class="preview-paper rp ${ex.paper === 'note' ? 'note' : ''}">${r.html}</div></div>
+  <div data-region="preview"><div class="section-head no-print"><h2 style="font-size:var(--text-lg)">プレビュー</h2><span class="micro" style="margin:0">約${r.pages}ページ（${ex.paper === 'a4' ? 'A4' : 'ノート貼付用'}）</span></div>
+  <div class="preview-wrap"><div class="preview-paper rp ${ex.paper === 'note' ? 'note' : ''}">${r.html}</div></div></div>
   <div class="actions no-print" style="margin-top:14px"><button class="button" data-action="print">印刷</button><button class="button secondary" data-action="save-report">${ICON.down}HTMLファイルで保存</button><button class="button secondary" data-action="copy-report">文字としてコピー</button></div>
   <p class="micro no-print">「印刷」でプレビューの内容だけを印刷します。PDFにするときは、印刷画面の送信先で「PDFに保存」を選んでください。</p>
   <section class="panel no-print" style="margin-top:28px"><h2>バックアップ</h2>
@@ -1149,16 +1206,16 @@ function viewSettings(){
   else if (s.state === 'error' || s.state === 'offline') status = ['warn', syncErrText(s.error)];
   else status = ['', 'スプレッドシートに接続しています。'];
   const fileProto = location.protocol === 'file:';
-  return `<div class="page-heading"><h1>設定</h1></div>
+  return `${versionNotice()}<div class="page-heading"><h1>設定</h1></div>
   <section class="panel" style="border-top:0;padding-top:0">
     <h2>保存先（Googleスプレッドシート）</h2>
-    <p class="status-line ${status[0]}">${h(status[1])}</p>
+    <div data-region="status"><p class="status-line ${status[0]}">${h(status[1])}</p></div>
     ${st.fromLink ? `<div class="notice"><span>リンクから接続先を読み込みました。内容を確かめて「接続を確かめて保存」を押してください。</span></div>` : ''}
     <label class="field stack">ウェブアプリのURL<span class="field-hint">Apps Script をデプロイしたときに表示される、…/exec で終わるURL</span><input type="url" id="s-url" value="${h(st.url)}" data-input="s-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false"></label>
     <label class="field stack">合言葉<span class="field-hint">Code.gs の NESTBOOK_KEY に書いたもの</span><span class="key-line"><input type="${st.show ? 'text' : 'password'}" id="s-key" value="${h(st.key)}" data-input="s-key" autocomplete="off" spellcheck="false"><button class="button secondary" data-action="s-show" aria-pressed="${st.show}">${st.show ? '隠す' : '表示'}</button></span></label>
     ${st.msg ? `<p class="${st.msgKind === 'error' ? 'field-error' : 'micro'}" role="status" style="margin:-4px 0 12px">${h(st.msg)}</p>` : ''}
     <div class="actions"><button class="button" data-action="s-save" ${st.checking ? 'disabled aria-busy="true"' : ''}>${st.checking ? '確かめています…' : '接続を確かめて保存'}</button>${connected ? `<button class="button secondary" data-action="s-sync">今すぐ同期</button>` : ''}</div>
-    ${connected ? `<p class="micro">この端末で未送信の記録：${s.pending}件。記録はこの端末にも控えてあるので、圏外でも書けます。つながると自動で送ります。</p>` : ''}
+    <div data-region="pending">${connected ? `<p class="micro">この端末で未送信の記録：${s.pending}件。記録はこの端末にも控えてあるので、圏外でも書けます。つながると自動で送ります。</p>` : ''}</div>
   </section>
   <section class="panel">
     <h2>ほかの端末でも使う</h2>
@@ -1173,7 +1230,8 @@ function viewSettings(){
     <h2>この端末の接続を解除</h2>
     <p class="micro" style="margin:0 0 10px">この端末に保存した接続先と記録の控えを消します。スプレッドシートの記録はそのまま残ります。${s.pending ? `未送信の${s.pending}件は失われます。` : ''}</p>
     <button class="button small danger ${st.armDisconnect ? 'armed' : ''}" data-action="s-disconnect">${st.armDisconnect ? 'もう一度押すと解除します' : '接続を解除'}</button>
-  </section>` : ''}`;
+  </section>` : ''}
+  <p class="micro" style="margin-top:24px">Nestbook 版 ${APP_VERSION}</p>`;
 }
 async function saveSettings(){
   const st = S.setup;
@@ -1196,16 +1254,21 @@ async function saveSettings(){
 
 /* ---------- drawer ---------- */
 let F = null, G = null, sheetKind = null, detailId = null, armDel = false, dayCtx = null;
-function openSheet(kind){ sheetKind = kind; renderSheet(true); }
-function closeSheet(){
+function openSheet(kind){
+  if (!sheetKind) { try { history.pushState({nbDrawer:1}, '', location.href); } catch {} }
+  sheetKind = kind; renderSheet(true);
+}
+// mode 'pop': closed by the browser Back; 'nav': about to move to another page (go() reuses the history entry)
+function closeSheet(mode){
+  const wasOpen = !!sheetKind;
   sheetKind = null; F = null; G = null; $('#layer').innerHTML = ''; document.body.style.overflow = '';
   document.querySelectorAll('.item-row.is-current').forEach(r => r.classList.remove('is-current'));
+  if (wasOpen && !mode && history.state && history.state.nbDrawer) { try { history.back(); } catch {} }
 }
+window.addEventListener('popstate', () => { if (sheetKind) closeSheet('pop'); });
 function renderSheet(first){
   const layer = $('#layer');
   if (!sheetKind) { layer.innerHTML = ''; return; }
-  const ae = document.activeElement, aid = ae && ae.closest && ae.closest('#layer') ? ae.id : null;
-  const sel = ae && 'selectionStart' in ae ? [ae.selectionStart, ae.selectionEnd] : null;
   const scroll = first ? 0 : ($('.drawer-body', layer)?.scrollTop || 0);
   const s = ({entry:sheetEntry, colony:sheetColony, detail:sheetDetail, day:sheetDay})[sheetKind]();
   layer.innerHTML = `<div class="scrim" data-action="close"></div><div class="drawer" role="dialog" aria-modal="true" aria-label="${h(s.title)}">
@@ -1213,8 +1276,7 @@ function renderSheet(first){
     <div class="drawer-body">${s.body}</div>${s.foot ? `<div class="save-bar">${s.foot}</div>` : ''}</div>`;
   document.body.style.overflow = 'hidden';
   const b = $('.drawer-body', layer); if (b) b.scrollTop = scroll;
-  if (aid) { const n = document.getElementById(aid); if (n) { n.focus({preventScroll:true}); if (sel && n.setSelectionRange) try { n.setSelectionRange(sel[0], sel[1]); } catch {} } }
-  else if (first) $('.drawer .icon-button', layer)?.focus({preventScroll:true});
+  if (first && window.matchMedia('(hover:hover)').matches) $('.drawer .icon-button', layer)?.focus({preventScroll:true});
 }
 
 /* entry form */
@@ -1250,12 +1312,38 @@ function cycleLight(steps){
   for (const s of steps) { const hh = parseFloat(s.h) || 0; if (s.l === true) L += hh; else if (s.l === false) D += hh; else return ''; }
   return L + D ? `${L}L${D}D` : '';
 }
+function stepTotalText(steps){ const t = steps.reduce((a, s) => a + (parseFloat(s.h) || 0), 0); return `合計${t}時間${t !== 24 ? '（24時間になっていません）' : ''}`; }
+function pickerListHtml(){
+  const pq = F.pickerQ.trim().toLowerCase();
+  const all = [...S.colonies.values()].sort((a, b) => (a.status === 'ended') - (b.status === 'ended') || b.code.localeCompare(a.code)).filter(c => !pq || (c.code + ' ' + c.species).toLowerCase().includes(pq));
+  return all.map(c => `<label><input type="checkbox" data-action="pick-col" data-id="${h(c.id)}" ${F.colonies.includes(c.id) ? 'checked' : ''}><b class="tc">${h(c.code)}</b><small>${h(c.species || '')}${c.status === 'ended' ? '・終了' : ''}</small></label>`).join('') || '<label>該当するコロニーはありません</label>';
+}
+function prevNoteHtml(){
+  const f = F;
+  const prev = f.type === 'cond' && !f.editId && f.colonies.length && isDate(f.date) ? openCondsFor(f.colonies, f.date, null) : [];
+  return prev.length ? `<div class="group"><label class="check"><input type="checkbox" id="f-close" data-input="closePrev" ${f.closePrev ? 'checked' : ''}>継続中の飼育条件（${h(prev.map(e => condShort(e.cond) || '条件').join('、'))}）をこの日で終了する</label></div>` : '';
+}
+// Update what depends on a field without rebuilding the drawer (rebuilding would close an open date picker or keyboard).
+function syncEntryForm(){
+  const f = F; if (!f) return;
+  document.querySelectorAll('#layer [data-action="set-date"]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === f.date)));
+  const fut = $('#f-future'); if (fut) fut.hidden = !(f.date > today());
+  const end = $('#f-end'); if (end) end.min = f.date;
+  const pn = $('#prev-note'); if (pn) { const html = prevNoteHtml(); if (pn.innerHTML !== html) pn.innerHTML = html; }
+  const tot = $('#step-total'); if (tot) tot.textContent = stepTotalText(f.cond.steps);
+}
+function syncColonyForm(){
+  const g = G; if (!g) return;
+  const dup = [...S.colonies.values()].some(c => c.code === g.code.trim() && c.id !== g.editId);
+  const d = $('#g-dup'); if (d) d.hidden = !dup;
+  const nb = $('#g-nodate'); if (nb) nb.hidden = !g.date;
+  const hint = $('#g-date-hint'); if (hint) hint.hidden = !!g.date;
+}
+function scrollToError(){ const e = $('#layer .field-error:not([hidden])'); if (e) e.scrollIntoView({block:'center', behavior:'smooth'}); }
 function sheetEntry(){
   const f = F, t0 = today();
   if (!f.chipOrder) f.chipOrder = [...new Set([...f.colonies, ...recentColonies().slice(0, 8).map(c => c.id)])];
   const shownIds = [...new Set([...f.chipOrder, ...f.colonies])].filter(id => colonyOf(id));
-  const pq = f.pickerQ.trim().toLowerCase();
-  const allCols = [...S.colonies.values()].sort((a, b) => (a.status === 'ended') - (b.status === 'ended') || b.code.localeCompare(a.code)).filter(c => !pq || (c.code + ' ' + c.species).toLowerCase().includes(pq));
   const quick = [[t0, '今日'], [addDays(t0, -1), '昨日'], [addDays(t0, -2), '一昨日']];
   let typeBody = '';
   if (f.type === 'care') {
@@ -1263,7 +1351,6 @@ function sheetEntry(){
   } else if (f.type === 'cond') {
     const c = f.cond;
     const places = [...new Set([...suggestions(e => e.cond?.place), 'インキュベーター', '室温'])].slice(0, 6);
-    const total = c.steps.reduce((a, s) => a + (parseFloat(s.h) || 0), 0);
     typeBody = `<div class="sub-box">
       <label class="field stack">場所・容器<input type="text" id="c-place" value="${h(c.place)}" data-bind="cond.place" placeholder="例：インキュベーターA 上段"></label>
       <div style="margin:-10px 0 16px">${pickList(places, c.place, 'cond-place').replace('margin-top:6px', 'margin-top:0')}</div>
@@ -1271,7 +1358,7 @@ function sheetEntry(){
       ${c.tempMode === 'const'
         ? `<div class="step"><input class="num" id="c-temp" inputmode="decimal" value="${h(c.temp)}" data-bind="cond.temp" placeholder="25" aria-label="温度"><span class="unit">℃</span><div class="toggles">${toggleList(['20', '23', '25', '28'], c.temp, 'cond-temp')}</div></div>`
         : `<div class="steps">${c.steps.map((s, i) => `<div class="step"><input class="num" id="st-t-${i}" inputmode="decimal" value="${h(s.t)}" data-bind="cond.steps.${i}.t" aria-label="${i + 1}段目の温度"><span class="unit">℃で</span><input class="num" id="st-h-${i}" inputmode="decimal" value="${h(s.h)}" data-bind="cond.steps.${i}.h" aria-label="${i + 1}段目の時間"><span class="unit">時間</span><div class="segmented"><button data-action="step-light" data-i="${i}" data-v="1" aria-pressed="${s.l === true}">明</button><button data-action="step-light" data-i="${i}" data-v="0" aria-pressed="${s.l === false}">暗</button></div>${c.steps.length > 1 ? `<button class="icon-button" data-action="step-del" data-i="${i}" aria-label="${i + 1}段目を削除">${ICON.x}</button>` : ''}</div>`).join('')}
-          <div class="step"><button class="button small secondary" data-action="step-add">段階を追加</button><span class="micro" style="margin:0">合計${total}時間${total !== 24 ? '（24時間になっていません）' : ''}</span></div></div>`}</div>
+          <div class="step"><button class="button small secondary" data-action="step-add">段階を追加</button><span class="micro" id="step-total" style="margin:0">${stepTotalText(c.steps)}</span></div></div>`}</div>
       <label class="field stack">明暗<input type="text" id="c-light" value="${h(c.light)}" data-bind="cond.light" placeholder="${c.tempMode === 'cycle' ? h(cycleLight(c.steps) || '14L10D') + '（空欄なら段階から自動）' : '例：14L10D'}"></label>
       <div style="margin:-10px 0 16px">${pickList(LIGHTS, c.light, 'cond-light').replace('margin-top:6px', 'margin-top:0')}</div>
       <label class="field stack" style="margin-bottom:4px">湿度など<input type="text" id="c-humid" value="${h(c.humid)}" data-bind="cond.humid" placeholder="例：60%"></label></div>`;
@@ -1290,20 +1377,19 @@ function sheetEntry(){
       <label class="field stack">保管場所<input type="text" id="p-where" value="${h(f.pres.where)}" data-bind="pres.where" placeholder="例：−80℃フリーザー B-3"></label>
       <div style="margin:-10px 0 16px">${pickList(suggestions(e => e.pres?.where, 4), f.pres.where, 'pres-where')}</div>`;
   }
-  const prevOpen = f.type === 'cond' && !f.editId && f.colonies.length ? openCondsFor(f.colonies, f.date, null) : [];
   const body = `
     <div class="group"><span class="field-caption">種別</span><div class="segmented tall fill" style="--n:5">${TYPE_KEYS.map(k => `<button data-action="set-type" data-v="${k}" aria-pressed="${f.type === k}">${TYPES[k].label}</button>`).join('')}</div></div>
     <div class="group"><span class="field-caption">コロニー${f.type === 'note' ? '<span class="field-hint">　選ばなければ全体へのメモ</span>' : '<span class="field-hint">　複数選べます</span>'}</span>
       <div class="toggles">${shownIds.map(id => { const c = colonyOf(id); return `<button class="toggle" data-action="pick-col" data-id="${h(id)}" aria-pressed="${f.colonies.includes(id)}"><span class="tc">${h(c.code)}</span><small>${h(spShort(c.species))}</small></button>`; }).join('')}
       <button class="pick" data-action="picker" aria-expanded="${f.pickerOpen}">${f.pickerOpen ? '一覧を閉じる' : '一覧から選ぶ'}</button>${canWrite() ? '<button class="pick" data-action="new-colony-inline">コロニーを登録</button>' : ''}</div>
-      ${f.pickerOpen ? `<input type="search" id="pq" style="margin-top:8px;width:100%" placeholder="ID・種名で絞り込み" value="${h(f.pickerQ)}" data-input="pq" autocomplete="off"><div class="picker-list">${allCols.map(c => `<label><input type="checkbox" data-action="pick-col" data-id="${h(c.id)}" ${f.colonies.includes(c.id) ? 'checked' : ''}><b>${h(c.code)}</b><small>${h(c.species || '')}${c.status === 'ended' ? '・終了' : ''}</small></label>`).join('') || '<label>該当するコロニーはありません</label>'}</div>` : ''}
+      ${f.pickerOpen ? `<input type="search" id="pq" style="margin-top:8px;width:100%" placeholder="ID・種名で絞り込み" value="${h(f.pickerQ)}" data-input="pq" autocomplete="off"><div class="picker-list" id="picker-list">${pickerListHtml()}</div>` : ''}
     </div>
     <div class="group"><span class="field-caption">${f.period ? '開始日' : '日付'}</span><div class="step"><div class="segmented tall">${quick.map(([d, l]) => `<button data-action="set-date" data-v="${d}" aria-pressed="${f.date === d}">${l}</button>`).join('')}</div><input type="date" id="f-date" value="${h(f.date)}" data-bind="date" aria-label="日付を選ぶ"></div>
-      ${f.date > t0 ? '<p class="micro">未来の日付になっています。</p>' : ''}</div>
+      <p class="micro" id="f-future" ${f.date > t0 ? '' : 'hidden'}>未来の日付になっています。</p></div>
     <div class="group"><label class="check"><input type="checkbox" id="f-period" data-input="period" ${f.period ? 'checked' : ''}>期間として記録する</label>
       ${f.period ? `<div class="step" style="margin-top:6px"><span class="field-caption" style="margin:0">終了日</span><div class="segmented"><button data-action="end-mode" data-v="open" aria-pressed="${f.endMode === 'open'}">未定（継続中）</button><button data-action="end-mode" data-v="date" aria-pressed="${f.endMode === 'date'}">日付を指定</button></div>${f.endMode === 'date' ? `<input type="date" id="f-end" value="${h(f.endDate)}" data-bind="endDate" min="${h(f.date)}" aria-label="終了日">` : ''}</div>` : ''}</div>
     ${typeBody}
-    ${prevOpen.length ? `<div class="group"><label class="check"><input type="checkbox" id="f-close" data-input="closePrev" ${f.closePrev ? 'checked' : ''}>継続中の飼育条件（${h(prevOpen.map(e => condShort(e.cond) || '条件').join('、'))}）をこの日で終了する</label></div>` : ''}
+    <div id="prev-note">${prevNoteHtml()}</div>
     <label class="field stack">${f.type === 'note' ? '内容' : 'メモ'}<textarea id="f-text" data-bind="text" placeholder="${f.type === 'note' ? '観察したこと・気づいたこと' : '補足があれば'}">${h(f.text)}</textarea></label>
     ${f.error ? `<p class="field-error" role="alert">${h(f.error)}</p>` : ''}`;
   return {title:f.editId ? '記録を編集' : '記録を追加', body, foot:`<button class="button" data-action="save-entry">${f.editId ? '変更を保存' : '記録を保存'}</button>`};
@@ -1311,7 +1397,7 @@ function sheetEntry(){
 async function saveEntry(){
   const f = F;
   const num = v => { const n = parseFloat(String(v).replace(/[^\d.\-]/g, '')); return isNaN(n) ? '' : n; };
-  const fail = m => { f.error = m; renderSheet(); const b = $('.drawer-body'); if (b) b.scrollTop = b.scrollHeight; };
+  const fail = m => { f.error = m; renderSheet(); scrollToError(); };
   if (f.type !== 'note' && !f.colonies.length) return fail('コロニーを1つ以上選んでください。');
   if (!isDate(f.date)) return fail('日付を入れてください。');
   if (f.period && f.endMode === 'date' && (!isDate(f.endDate) || f.endDate < f.date)) return fail('終了日は開始日と同じか、それより後の日付にしてください。');
@@ -1362,11 +1448,11 @@ function sheetColony(){
   const dup = [...S.colonies.values()].some(c => c.code === g.code.trim() && c.id !== g.editId);
   const body = `
   <label class="field stack">ID<span class="field-hint">入手日から作った番号です。変えてもかまいません。</span><input type="text" id="g-code" value="${h(g.code)}" data-bind="code" autocomplete="off" placeholder="20261130-04"></label>
-  ${dup ? '<p class="field-error" style="margin-top:-10px">このIDはほかのコロニーで使われています。</p>' : ''}
+  <p class="field-error" id="g-dup" style="margin-top:-10px" ${dup ? '' : 'hidden'}>このIDはほかのコロニーで使われています。</p>
   <label class="field stack">種名<input type="text" id="g-sp" value="${h(g.species)}" data-bind="species" list="splist" placeholder="例：Camponotus japonicus（クロオオアリ）" autocomplete="off"></label><datalist id="splist">${species.map(s => `<option value="${h(s)}">`).join('')}</datalist>
   ${species.length ? `<div style="margin:-10px 0 16px"><div class="toggles">${species.slice(0, 6).map(s => `<button class="toggle" data-action="g-sp" data-v="${h(s)}" aria-pressed="${g.species === s}">${h(spShort(s))}</button>`).join('')}</div></div>` : ''}
   <div class="group"><span class="field-caption">入手方法</span><div class="segmented">${ORIGINS.map(v => `<button data-action="g-how" data-v="${v}" aria-pressed="${g.how === v}">${v}</button>`).join('')}</div></div>
-  <div class="form-grid"><div class="field stack"><label for="g-date">入手日（採集日）</label><span class="key-line"><input type="date" id="g-date" value="${h(g.date)}" data-bind="date">${g.date ? '<button class="button secondary" data-action="g-nodate">空欄にする</button>' : ''}</span>${g.date ? '' : '<span class="field-hint">空欄のまま登録できます</span>'}</div>
+  <div class="form-grid"><div class="field stack"><label for="g-date">入手日（採集日）</label><span class="key-line"><input type="date" id="g-date" value="${h(g.date)}" data-bind="date"><button class="button secondary" id="g-nodate" data-action="g-nodate" ${g.date ? '' : 'hidden'}>空欄にする</button></span><span class="field-hint" id="g-date-hint" ${g.date ? 'hidden' : ''}>空欄のまま登録できます</span></div>
   <label class="field stack">採集者・入手元<input type="text" id="g-by" value="${h(g.by)}" data-bind="by" placeholder="例：研究室ストック"></label></div>
   <label class="field stack">採集地・入手場所<input type="text" id="g-place" value="${h(g.place)}" data-bind="place" list="plist" placeholder="例：愛知県名古屋市 東山公園"></label><datalist id="plist">${places.map(s => `<option value="${h(s)}">`).join('')}</datalist>
   <label class="field stack">メモ<span class="field-hint">構成や飼育方法など</span><textarea id="g-notes" data-bind="notes" placeholder="例：女王1、ワーカー約30。石膏巣で飼育">${h(g.notes)}</textarea></label>
@@ -1380,8 +1466,8 @@ function sheetColony(){
 }
 async function saveColony(){
   const g = G, code = g.code.trim();
-  if (!code) { g.error = 'IDを入れてください。'; renderSheet(); return; }
-  if ([...S.colonies.values()].some(c => c.code === code && c.id !== g.editId)) { g.error = 'このIDはほかのコロニーで使われています。'; renderSheet(); return; }
+  if (!code) { g.error = 'IDを入れてください。'; renderSheet(); scrollToError(); return; }
+  if ([...S.colonies.values()].some(c => c.code === code && c.id !== g.editId)) { g.error = 'このIDはほかのコロニーで使われています。'; renderSheet(); scrollToError(); return; }
   const old = g.editId ? colonyOf(g.editId) : null;
   const c = {id:g.editId || uid(), code, species:g.species.trim(), origin:{how:g.how, date:g.date, place:g.place.trim(), by:g.by.trim()}, notes:g.notes.trim(),
     status:g.status, endDate:g.status === 'ended' ? (g.endDate || today()) : '', endReason:g.status === 'ended' ? g.endReason.trim() : '',
@@ -1389,14 +1475,14 @@ async function saveColony(){
   if (old?.sample) c.sample = true;
   const back = g.returnToEntry;
   if (back && F) { if (!F.colonies.includes(c.id)) F.colonies.push(c.id); F.chipOrder = null; G = null; sheetKind = 'entry'; S.colonies.set(c.id, c); renderSheet(true); }
-  else closeSheet();
+  else closeSheet(!old ? 'nav' : undefined);
   if (await put('colonies', c)) toast(old ? `${code}の情報を更新しました。` : `${code}を登録しました。`);
   if (!old && !back) go('colony', c.id);
 }
 async function deleteColony(id){
   const code = codeOf(id);
   const affected = [...S.entries.values()].filter(e => e.colonies.includes(id));
-  closeSheet();
+  closeSheet('nav');
   for (const e of affected) {
     if (e.colonies.length === 1) await remove('entries', e.id);
     else { const u = clone(e); u.colonies = u.colonies.filter(c => c !== id); if (u.ends) delete u.ends[id]; await put('entries', u); }
@@ -1468,7 +1554,7 @@ const toggleIn = (arr, v) => { const i = arr.indexOf(v); i >= 0 ? arr.splice(i, 
 
 /* ---------- actions ---------- */
 const A = {
-  nav: el => { closeSheet(); go(el.dataset.view); },
+  nav: el => { closeSheet('nav'); go(el.dataset.view); },
   add: () => { if (!canWrite()) return; F = blankForm(); if (S.view === 'colony' && colonyOf(S.colonyId) && colonyOf(S.colonyId).status !== 'ended') F.colonies = [S.colonyId]; openSheet('entry'); },
   'add-colony-entry': el => { F = blankForm(); F.colonies = [el.dataset.id]; openSheet('entry'); },
   close: () => closeSheet(),
@@ -1484,7 +1570,7 @@ const A = {
   'g-sp': el => { G.species = el.dataset.v; renderSheet(); },
   'g-nodate': () => { G.date = ''; renderSheet(); },
   'g-status': el => { G.status = el.dataset.v; if (G.status === 'ended' && !G.endDate) G.endDate = today(); renderSheet(); },
-  'open-colony': el => { closeSheet(); go('colony', el.dataset.id); },
+  'open-colony': el => { closeSheet('nav'); go('colony', el.dataset.id); },
   'export-colony': el => { S.ex.mode = 'colony'; S.ex.colonies = [el.dataset.id]; S.ex.from = S.ex.to = ''; go('export'); },
   entry: el => {
     detailId = el.dataset.id; armDel = false;
@@ -1552,6 +1638,17 @@ const A = {
     try { navigator.clipboard.writeText(t).then(() => toast('出力内容を文字としてコピーしました。'), fallback); } catch { fallback(); }
   },
   print: () => window.print(),
+  msel: el => {
+    const k = el.dataset.key, v = el.dataset.v;
+    const d = el.closest('details'); if (d) d.open = false;
+    if (k === 'ftype') { S.f.type = v; S.limit = 120; }
+    else if (k === 'frange') { S.f.range = v; if (v !== 'date') S.f.date = ''; else if (!S.f.date) S.f.date = today(); S.limit = 120; }
+    else if (k === 'fcol') { S.f.colony = v; S.limit = 120; }
+    else if (k === 'csort') { S.csort = v; lsSet('nestbook-csort', v); }
+    else if (k === 'dtype') S.dtype = v;
+    renderAll();
+  },
+  reload: () => { location.replace(location.pathname + '?v=' + encodeURIComponent(S.newVersion || Date.now()) + location.hash); },
   's-show': () => { S.setup.show = !S.setup.show; renderAll(); },
   's-save': () => saveSettings(),
   's-sync': () => { if (store) { store.flush(); store.pull(); toast('スプレッドシートと同期しています。'); } },
@@ -1589,6 +1686,7 @@ const A = {
   }
 };
 document.addEventListener('click', ev => {
+  document.querySelectorAll('details.msel[open]').forEach(d => { if (!d.contains(ev.target)) d.open = false; });
   const el = ev.target.closest('[data-action]');
   if (!el) return;
   if (el.tagName === 'INPUT' && el.type === 'checkbox') { A[el.dataset.action]?.(el, ev); return; }
@@ -1603,31 +1701,35 @@ document.addEventListener('input', ev => {
     const tgt = sheetKind === 'colony' ? G : F;
     if (!tgt) return;
     setPath(tgt, el.dataset.bind, el.value);
-    if (sheetKind === 'colony' && el.dataset.bind === 'date') { if (el.value && !G.editId && /^\d{8}-\d+$/.test(G.code)) G.code = nextCode(el.value); renderSheet(); }
-    else if (sheetKind === 'entry' && (el.dataset.bind === 'date' || el.dataset.bind === 'endDate')) renderSheet();
-    else if (/^cond\.steps\.\d+\.h$/.test(el.dataset.bind)) { clearTimeout(qT); qT = setTimeout(renderSheet, 500); }
+    if (sheetKind === 'colony') {
+      if (el.dataset.bind === 'date' && el.value && !G.editId && /^\d{8}-\d+$/.test(G.code)) { G.code = nextCode(el.value); const c = $('#g-code'); if (c) c.value = G.code; }
+      syncColonyForm();
+    } else if (sheetKind === 'entry') syncEntryForm();
     return;
   }
   switch (el.dataset.input) {
-    case 'q': S.f.q = el.value; S.limit = 120; clearTimeout(qT); qT = setTimeout(renderAll, 180); break;
-    case 'cq': S.cf.q = el.value; clearTimeout(qT); qT = setTimeout(renderAll, 180); break;
-    case 'pq': F.pickerQ = el.value; renderSheet(); break;
+    case 'q': S.f.q = el.value; S.limit = 120; showClear(el); clearTimeout(qT); qT = setTimeout(renderAll, 180); break;
+    case 'cq': S.cf.q = el.value; showClear(el); clearTimeout(qT); qT = setTimeout(renderAll, 180); break;
+    case 'pq': { F.pickerQ = el.value; const pl = $('#picker-list'); if (pl) pl.innerHTML = pickerListHtml(); break; }
     case 'exf': S.ex.from = el.value; renderAll(); break;
     case 'ext': S.ex.to = el.value; renderAll(); break;
+    case 'fdate': S.f.date = el.value; renderAll(); break;
     case 's-url': S.setup.url = el.value; break;
     case 's-key': S.setup.key = el.value; break;
   }
 });
+const showClear = el => { const x = el.parentElement && el.parentElement.querySelector('.search-clear'); if (x) x.hidden = !el.value; };
+document.addEventListener('toggle', ev => {
+  const d = ev.target;
+  if (!d.matches || !d.matches('details.msel') || !d.open) return;
+  document.querySelectorAll('details.msel[open]').forEach(o => { if (o !== d) o.open = false; });
+  const list = d.querySelector('.msel-list'); list.classList.remove('to-left');
+  if (list.getBoundingClientRect().right > window.innerWidth - 8) list.classList.add('to-left');
+  const sel = list.querySelector('[aria-selected="true"]'); if (sel) list.scrollTop = Math.max(0, sel.offsetTop - list.clientHeight / 2);
+}, true);
 document.addEventListener('change', ev => {
   const el = ev.target, k = el.dataset.input;
-  if (el.dataset.bind === 'code' && sheetKind === 'colony') { renderSheet(); return; }
   switch (k) {
-    case 'ftype': S.f.type = el.value; S.limit = 120; renderAll(); break;
-    case 'frange': S.f.range = el.value; if (el.value !== 'date') S.f.date = ''; else if (!S.f.date) S.f.date = today(); S.limit = 120; renderAll(); break;
-    case 'fdate': S.f.date = el.value; renderAll(); break;
-    case 'fcol': S.f.colony = el.value; renderAll(); break;
-    case 'csort': S.csort = el.value; lsSet('nestbook-csort', el.value); renderAll(); break;
-    case 'dtype': S.dtype = el.value; renderAll(); break;
     case 'period': F.period = el.checked; renderSheet(); break;
     case 'closePrev': F.closePrev = el.checked; break;
     case 'endColony': F.endColony = el.checked; break;
@@ -1649,10 +1751,16 @@ document.addEventListener('change', ev => {
     }
   }
 });
-document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && sheetKind) closeSheet(); });
+document.addEventListener('keydown', ev => {
+  if (ev.key !== 'Escape') return;
+  const open = [...document.querySelectorAll('details.msel[open]')];
+  if (open.length) { open.forEach(d => { d.open = false; }); return; }
+  if (sheetKind) closeSheet();
+});
 
 readHash();
 init();
+checkVersion();
 })();
 </script>
 </body>
