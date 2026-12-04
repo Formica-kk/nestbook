@@ -387,6 +387,12 @@ button,summary,label,a{touch-action:manipulation}
 .date-btn .ph{color:var(--muted)}
 .date-btn.bare{border:0;min-height:38px;min-width:0;padding:0 8px 0 6px;font-size:var(--text-sm);background:transparent}
 .field.stack > .date-btn{width:100%}
+/* native date field: fixed width so the field never moves while the phone's picker is open */
+input.date-in{width:12.5em;max-width:100%;flex:none}
+.field.stack > input.date-in{width:100%}
+input.date-in.bare{border:0;min-height:38px;width:10.5em;padding:0 6px;background:transparent}
+.dp-body{height:262px;display:flex;flex-direction:column}
+.dp-body .dp-grid3{flex:1;grid-auto-rows:1fr}
 .dp-scrim{position:fixed;inset:0;z-index:89}
 .dp{position:fixed;z-index:90;width:308px;max-width:calc(100vw - 16px);padding:8px 10px 6px;background:var(--surface);border:1px solid var(--control-line);box-shadow:0 10px 30px #0000002e}
 .dp-head{display:flex;align-items:center;gap:4px;margin-bottom:6px}
@@ -436,7 +442,7 @@ button,summary,label,a{touch-action:manipulation}
 (() => {
 'use strict';
 /* ---------- constants ---------- */
-const APP_VERSION = '2026-12-04';
+const APP_VERSION = '2026-12-04.2';
 const TYPES = {
   care:{label:'飼育', mark:'飼'},
   cond:{label:'条件', mark:'条'},
@@ -496,7 +502,7 @@ const S = {
   colonies:new Map(), entries:new Map(),
   view:'log', colonyId:null,
   f:{q:'', type:'', range:'all', date:'', colony:''}, logTab:'all', limit:120,
-  cf:{tab:'active', q:''}, csort:lsGet('nestbook-csort', 'id-desc'),
+  cf:{tab:'active', q:''}, csort:lsGet('nestbook-csort', 'id-desc'), dateMode:lsGet('nestbook-datemode', 'native'),
   dtype:'',
   board:{span:14, end:today(), showEnded:false}, boardScroll:true,
   ex:{mode:'colony', colonies:[], from:'', to:'', preset:'month', types:[...TYPE_KEYS], paper:'a4', detail:'sum'},
@@ -1250,6 +1256,11 @@ function viewSettings(){
     ${st.link ? `<label class="field stack" style="margin-top:10px">設定用リンク<input type="text" id="s-linkbox" value="${h(st.link)}" readonly></label>` : ''}
     <p class="micro">リンクには合言葉が入っています。自分宛てのメールやメモアプリなど、自分だけが見る場所に送ってください。</p>
   </section>
+  <section class="panel">
+    <h2>日付の入力</h2>
+    <div class="segmented tall" style="margin-bottom:8px"><button data-action="set-datemode" data-v="native" aria-pressed="${S.dateMode !== 'calendar'}">スマホ標準</button><button data-action="set-datemode" data-v="calendar" aria-pressed="${S.dateMode === 'calendar'}">アプリのカレンダー</button></div>
+    <p class="micro" style="margin:0">「スマホ標準」は端末の日付選択（iPhoneでは年・月・日を回して選ぶ画面）を使います。「アプリのカレンダー」は月ごとの表から日をタップして選びます。この端末だけの設定です。</p>
+  </section>
   ${connected ? `<section class="panel">
     <h2>この端末の接続を解除</h2>
     <p class="micro" style="margin:0 0 10px">この端末に保存した接続先と記録の控えを消します。スプレッドシートの記録はそのまま残ります。${s.pending ? `未送信の${s.pending}件は失われます。` : ''}</p>
@@ -1280,12 +1291,25 @@ async function saveSettings(){
 const dateLabel = v => isDate(v) ? `${fmtYMD(v)}（${dow(v)}）` : '';
 function dateBtn(key, value, o = {}){
   const ph = o.ph || '日付を選ぶ';
+  if (S.dateMode !== 'calendar') return `<input type="date" class="date-in ${o.cls || ''}" data-date-key="${key}" value="${isDate(value) ? h(value) : ''}" ${o.min ? `min="${h(o.min)}"` : ''} aria-label="${h(ph)}">`;
   return `<button type="button" class="date-btn ${o.cls || ''}" data-action="dp-open" data-key="${key}" data-min="${h(o.min || '')}" data-empty="${o.empty ? 1 : ''}" data-ph="${h(ph)}" aria-haspopup="dialog">${isDate(value) ? dateLabel(value) : `<span class="ph">${h(ph)}</span>`}</button>`;
 }
 const DP = {key:null, view:'days', y:2026, m:0, value:'', min:'', empty:false, anchor:null};
 function dpGet(key){
   return ({'entry.date':F?.date, 'entry.end':F?.endDate, 'colony.date':G?.date, 'colony.end':G?.endDate, 'log.date':S.f.date, 'ex.from':S.ex.from, 'ex.to':S.ex.to})[key] || '';
 }
+function dpStore(key, v){
+  if (key === 'entry.date' && F) F.date = v;
+  else if (key === 'entry.end' && F) F.endDate = v;
+  else if (key === 'colony.date' && G) G.date = v;
+  else if (key === 'colony.end' && G) G.endDate = v;
+  else if (key === 'log.date') S.f.date = v;
+  else if (key === 'ex.from') S.ex.from = v;
+  else if (key === 'ex.to') S.ex.to = v;
+}
+// iPhone closes its date picker when the page changes around the field, so there the page waits until the picker is closed.
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function commitDate(el){ if (el.isConnected) dpSet(el.dataset.dateKey, el.value); }
 function dpSet(key, v){
   switch (key) {
     case 'entry.date': F.date = v; break;
@@ -1332,7 +1356,7 @@ function dpRender(){
   const canToday = !DP.min || t0 >= DP.min;
   host.innerHTML = `<div class="dp-scrim" data-action="dp-close"></div><div class="dp" role="dialog" aria-label="日付を選ぶ">
     <div class="dp-head"><button class="icon-button" data-action="dp-step" data-d="-1" aria-label="前へ">${ICON.left}</button><button class="dp-title" data-action="dp-zoom" aria-label="${DP.view === 'years' ? '' : DP.view === 'days' ? '月を選ぶ' : '年を選ぶ'}">${title}</button><button class="icon-button" data-action="dp-step" data-d="1" aria-label="次へ">${ICON.right}</button></div>
-    ${body}
+    <div class="dp-body">${body}</div>
     <div class="dp-foot">${canToday ? '<button class="text-button" data-action="dp-today">今日</button>' : ''}${DP.empty ? '<button class="text-button" data-action="dp-clear">空欄にする</button>' : ''}<span class="spacer"></span><button class="text-button" data-action="dp-close">閉じる</button></div></div>`;
   const panel = $('.dp', host), a = DP.anchor;
   if (a && a.isConnected) {
@@ -1423,6 +1447,7 @@ function syncEntryForm(){
   document.querySelectorAll('#layer [data-action="set-date"]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === f.date)));
   const fut = $('#f-future'); if (fut) fut.hidden = !(f.date > today());
   const eb = document.querySelector('#layer .date-btn[data-key="entry.end"]'); if (eb) eb.dataset.min = f.date;
+  const ei = document.querySelector('#layer input[data-date-key="entry.end"]'); if (ei && ei.min !== f.date) ei.min = f.date;
   const pn = $('#prev-note'); if (pn) { const html = prevNoteHtml(); if (pn.innerHTML !== html) pn.innerHTML = html; }
   const tot = $('#step-total'); if (tot) tot.textContent = stepTotalText(f.cond.steps);
 }
@@ -1733,6 +1758,7 @@ const A = {
     try { navigator.clipboard.writeText(t).then(() => toast('出力内容を文字としてコピーしました。'), fallback); } catch { fallback(); }
   },
   print: () => window.print(),
+  'set-datemode': el => { S.dateMode = el.dataset.v; lsSet('nestbook-datemode', S.dateMode); renderAll(); toast(S.dateMode === 'calendar' ? '日付はアプリのカレンダーで選ぶようにしました。' : '日付はスマホ標準の画面で選ぶようにしました。'); },
   'dp-open': el => dpOpen(el),
   'dp-close': () => dpClose(),
   'dp-pick': el => { const k = DP.key; dpClose(); dpSet(k, el.dataset.v); },
@@ -1806,6 +1832,7 @@ document.addEventListener('click', ev => {
 let qT;
 document.addEventListener('input', ev => {
   const el = ev.target;
+  if (el.dataset && el.dataset.dateKey) { dpStore(el.dataset.dateKey, el.value); return; }
   if (el.dataset.bind) {
     const tgt = sheetKind === 'colony' ? G : F;
     if (!tgt) return;
@@ -1836,8 +1863,10 @@ document.addEventListener('toggle', ev => {
   if (list.getBoundingClientRect().right > window.innerWidth - 8) list.classList.add('to-left');
   const sel = list.querySelector('[aria-selected="true"]'); if (sel) list.scrollTop = Math.max(0, sel.offsetTop - list.clientHeight / 2);
 }, true);
+document.addEventListener('focusout', ev => { const el = ev.target; if (IOS && el.dataset && el.dataset.dateKey) commitDate(el); });
 document.addEventListener('change', ev => {
   const el = ev.target, k = el.dataset.input;
+  if (el.dataset && el.dataset.dateKey) { if (!IOS) commitDate(el); return; }
   switch (k) {
     case 'period': F.period = el.checked; renderSheet(); break;
     case 'closePrev': F.closePrev = el.checked; break;
