@@ -411,6 +411,20 @@ input.date-in.bare{border:0;min-height:38px;width:10.5em;padding:0 6px;backgroun
 .dp-foot{display:flex;align-items:center;gap:4px;margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
 .dp-foot .spacer{flex:1}
 .dp-foot .text-button{font-size:var(--text-md);min-height:36px;padding:4px 8px}
+/* wheel date picker: three columns turned like the phone's own wheels; one fixed size */
+.wh{width:320px}
+.wh-label{display:flex;align-items:center;justify-content:center;min-height:36px;font-size:var(--text-lg);font-weight:700}
+.wh-cols{position:relative;display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:4px;height:200px}
+.wh-band{position:absolute;left:0;right:0;top:80px;height:40px;background:var(--pale);border-top:1px solid var(--control-line);border-bottom:1px solid var(--control-line);pointer-events:none}
+.wh-col{position:relative;height:200px;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;touch-action:pan-y;padding:80px 0;scrollbar-width:none;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+.wh-col::-webkit-scrollbar{display:none}
+.wh-col:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.wh-i{height:40px;line-height:40px;text-align:center;scroll-snap-align:center;font-size:var(--text-xl);color:var(--ink);cursor:pointer;user-select:none;-webkit-user-select:none}
+.wh.sheet{left:0;right:0;bottom:0;top:auto;width:auto;max-width:none;border-width:1px 0 0;padding:8px 16px calc(8px + env(safe-area-inset-bottom,0px))}
+.wh.sheet .wh-cols{height:220px}
+.wh.sheet .wh-col{height:220px;padding:90px 0}
+.wh.sheet .wh-band{top:90px}
+.wh.sheet .dp-foot .button{min-height:var(--h-field);padding:0 22px;font-size:var(--text-lg)}
 @media (max-width:700px){.search-line > details.msel{flex:1 1 auto}.inline-select input{font-size:16px}}
 @media print{.notice,.page-heading{display:none!important}.preview-paper.note{width:150mm!important}}
 .key-line{display:flex;gap:8px;align-items:center}
@@ -442,7 +456,7 @@ input.date-in.bare{border:0;min-height:38px;width:10.5em;padding:0 6px;backgroun
 (() => {
 'use strict';
 /* ---------- constants ---------- */
-const APP_VERSION = '2026-12-04.2';
+const APP_VERSION = '2026-12-04.3';
 const TYPES = {
   care:{label:'飼育', mark:'飼'},
   cond:{label:'条件', mark:'条'},
@@ -502,7 +516,7 @@ const S = {
   colonies:new Map(), entries:new Map(),
   view:'log', colonyId:null,
   f:{q:'', type:'', range:'all', date:'', colony:''}, logTab:'all', limit:120,
-  cf:{tab:'active', q:''}, csort:lsGet('nestbook-csort', 'id-desc'), dateMode:lsGet('nestbook-datemode', 'native'),
+  cf:{tab:'active', q:''}, csort:lsGet('nestbook-csort', 'id-desc'), dateMode:lsGet('nestbook-datemode2', 'auto'),
   dtype:'',
   board:{span:14, end:today(), showEnded:false}, boardScroll:true,
   ex:{mode:'colony', colonies:[], from:'', to:'', preset:'month', types:[...TYPE_KEYS], paper:'a4', detail:'sum'},
@@ -753,16 +767,31 @@ function readHash(){
   else S.view = 'log';
   if (S.view === 'board') S.boardScroll = true;
 }
+const viewKey = () => S.view === 'colony' ? 'colony:' + S.colonyId : S.view;
+const scrollMem = {};
+let navFrom = null;
+try { history.scrollRestoration = 'manual'; } catch {}
+function leaveView(){ const k = viewKey(), bs = $('.board-scroll'); scrollMem[k] = {y:window.scrollY, x:bs ? bs.scrollLeft : null}; return k; }
+function arrive(from){
+  const k = viewKey();
+  if (k.startsWith('colony:') && !from.startsWith('colony:')) S.backTo = from;
+  renderAll();
+  const m = scrollMem[k];
+  if (from.startsWith('colony:') && !k.startsWith('colony:') && m) {
+    window.scrollTo(0, m.y);
+    const bs = $('.board-scroll'); if (bs && m.x != null) bs.scrollLeft = m.x;
+  } else if (from !== k) window.scrollTo(0, 0);
+}
 function go(view, id){
   const hash = view === 'colony' ? 'colony-' + id : view;
+  const from = leaveView();
   if (history.state && history.state.nbDrawer) {
     try { history.replaceState(null, '', location.pathname + location.search + '#' + hash); } catch {}
-    readHash(); renderAll(); window.scrollTo(0, 0); return;
+    readHash(); arrive(from); return;
   }
-  if (location.hash.slice(1) !== hash) location.hash = hash; else { readHash(); renderAll(); }
-  window.scrollTo(0, 0);
+  if (location.hash.slice(1) !== hash) { navFrom = from; location.hash = hash; } else { readHash(); arrive(from); }
 }
-window.addEventListener('hashchange', () => { readHash(); renderAll(); window.scrollTo(0, 0); });
+window.addEventListener('hashchange', () => { const from = navFrom || leaveView(); navFrom = null; readHash(); arrive(from); });
 
 /* ---------- shell ---------- */
 const hm = t => { const d = new Date(t); return `${d.getHours()}:${pad(d.getMinutes())}`; };
@@ -791,31 +820,41 @@ function renderAll(){
   fab.dataset.action = onList ? 'new-colony' : 'add';
   fab.lastChild.textContent = onList ? 'コロニーを登録' : '記録を追加';
   const showBack = S.view === 'colony';
-  $('#topback').hidden = !showBack;
+  const tb = $('#topback'), back = S.backTo || 'colonies';
+  tb.hidden = !showBack; tb.dataset.view = back; tb.textContent = '← ' + ({colonies:'コロニー一覧', board:'期間', log:'記録'}[back] || (NAV.find(n => n[0] === back) || [, 'コロニー一覧'])[1]);
   $('.topbar').classList.toggle('has-back', showBack);
   const view = $('#view');
   const html = ({log:viewLog, colonies:viewColonies, colony:viewColony, board:viewBoard, export:viewExport, settings:viewSettings}[S.view] || viewLog)();
-  // While someone is typing or a date picker is open in the page, only swap the parts marked data-region,
-  // so the focused field (and the phone keyboard or picker attached to it) is never replaced.
-  const ae = document.activeElement;
-  const typing = ae && ae !== document.body && view.contains(ae) && ae.matches('input:not([type=checkbox]):not([type=file]):not([type=radio]), textarea');
-  if (typing && patchRegions(view, html)) { fitPreview(); return; }
-  const keepX = new Map();
-  view.querySelectorAll('.board-scroll, .chart-wrap').forEach(n => keepX.set(n.className, n.scrollLeft));
-  const openMenu = view.querySelector('details.msel[open]')?.dataset.key;
-  view.innerHTML = html;
+  // Same page: change only what differs (scroll positions, focus and open menus stay). Another page: build it new.
+  const key = viewKey();
+  if (view.dataset.key === key) morphInto(view, html); else { view.innerHTML = html; view.dataset.key = key; }
   fitPreview();
   if (S.boardScroll) { const bs = $('.board-scroll'); if (bs) { bs.scrollLeft = bs.scrollWidth; S.boardScroll = false; } }
-  else view.querySelectorAll('.board-scroll, .chart-wrap').forEach(n => { if (keepX.has(n.className)) n.scrollLeft = keepX.get(n.className); });
-  if (openMenu) { const m = view.querySelector(`details.msel[data-key="${openMenu}"]`); if (m) m.open = true; }
 }
-function patchRegions(view, html){
-  const regs = [...view.querySelectorAll('[data-region]')];
-  const tmp = document.createElement('div'); tmp.innerHTML = html;
-  const next = [...tmp.querySelectorAll('[data-region]')];
-  if (!regs.length || regs.length !== next.length || regs.some((r, i) => r.dataset.region !== next[i].dataset.region)) return false;
-  regs.forEach((r, i) => { if (r.innerHTML !== next[i].innerHTML) r.innerHTML = next[i].innerHTML; });
-  return true;
+// Update a part of the page in place: only nodes that differ are changed, so scroll positions inside lists,
+// the focused field (and the phone keyboard), and open menus are left as they are.
+function morphInto(live, html){ const t = document.createElement('div'); t.innerHTML = html; morphKids(live, t); }
+function sameKind(a, b){
+  if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) return false;
+  if (a.nodeType !== 1) return true;
+  return (a.id || '') === (b.id || '') && !(a.nodeName === 'INPUT' && a.type !== b.type);
+}
+function morphKids(from, to){
+  const next = [...to.childNodes];
+  next.forEach((n, i) => { const o = from.childNodes[i]; if (!o) from.appendChild(n); else if (sameKind(o, n)) morphNode(o, n); else from.replaceChild(n, o); });
+  while (from.childNodes.length > next.length) from.lastChild.remove();
+}
+function morphNode(o, n){
+  if (o.nodeType !== 1) { if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue; return; }
+  for (const a of [...o.attributes]) if (!n.hasAttribute(a.name) && !(a.name === 'open' && o.nodeName === 'DETAILS')) o.removeAttribute(a.name);
+  for (const a of [...n.attributes]) if (o.getAttribute(a.name) !== a.value) o.setAttribute(a.name, a.value);
+  if (o.nodeName === 'INPUT') {
+    if (o.type === 'checkbox' || o.type === 'radio') o.checked = n.hasAttribute('checked');
+    else if (o.type !== 'file' && o !== document.activeElement) { const v = n.getAttribute('value') || ''; if (o.value !== v) o.value = v; }
+    return;
+  }
+  if (o.nodeName === 'TEXTAREA') { if (o !== document.activeElement && o.value !== n.value) o.value = n.value; return; }
+  morphKids(o, n);
 }
 function fitPreview(){
   const w = $('.preview-wrap'), p = $('.preview-paper');
@@ -1258,8 +1297,8 @@ function viewSettings(){
   </section>
   <section class="panel">
     <h2>日付の入力</h2>
-    <div class="segmented tall" style="margin-bottom:8px"><button data-action="set-datemode" data-v="native" aria-pressed="${S.dateMode !== 'calendar'}">スマホ標準</button><button data-action="set-datemode" data-v="calendar" aria-pressed="${S.dateMode === 'calendar'}">アプリのカレンダー</button></div>
-    <p class="micro" style="margin:0">「スマホ標準」は端末の日付選択（iPhoneでは年・月・日を回して選ぶ画面）を使います。「アプリのカレンダー」は月ごとの表から日をタップして選びます。この端末だけの設定です。</p>
+    <div class="segmented tall" style="margin-bottom:8px">${[['wheel', '回して選ぶ'], ['calendar', 'カレンダー'], ['native', '端末の標準']].map(([v, l]) => `<button data-action="set-datemode" data-v="${v}" aria-pressed="${dateMode() === v}">${l}</button>`).join('')}</div>
+    <p class="micro" style="margin:0">「回して選ぶ」は年・月・日の3列を回して選びます。「カレンダー」は月ごとの表から日をタップします。「端末の標準」はブラウザの日付入力を使います（iPhoneでは年月を回すと閉じることがあります）。この端末だけの設定です。</p>
   </section>
   ${connected ? `<section class="panel">
     <h2>この端末の接続を解除</h2>
@@ -1289,12 +1328,14 @@ async function saveSettings(){
 
 /* ---------- in-app calendar ---------- */
 const dateLabel = v => isDate(v) ? `${fmtYMD(v)}（${dow(v)}）` : '';
+// 'auto': the wheel on touch screens, the browser's own date field with a mouse
+const dateMode = () => S.dateMode === 'auto' || !['wheel', 'calendar', 'native'].includes(S.dateMode) ? (window.matchMedia('(pointer:coarse)').matches ? 'wheel' : 'native') : S.dateMode;
 function dateBtn(key, value, o = {}){
   const ph = o.ph || '日付を選ぶ';
-  if (S.dateMode !== 'calendar') return `<input type="date" class="date-in ${o.cls || ''}" data-date-key="${key}" value="${isDate(value) ? h(value) : ''}" ${o.min ? `min="${h(o.min)}"` : ''} aria-label="${h(ph)}">`;
+  if (dateMode() === 'native') return `<input type="date" class="date-in ${o.cls || ''}" data-date-key="${key}" value="${isDate(value) ? h(value) : ''}" ${o.min ? `min="${h(o.min)}"` : ''} aria-label="${h(ph)}">`;
   return `<button type="button" class="date-btn ${o.cls || ''}" data-action="dp-open" data-key="${key}" data-min="${h(o.min || '')}" data-empty="${o.empty ? 1 : ''}" data-ph="${h(ph)}" aria-haspopup="dialog">${isDate(value) ? dateLabel(value) : `<span class="ph">${h(ph)}</span>`}</button>`;
 }
-const DP = {key:null, view:'days', y:2026, m:0, value:'', min:'', empty:false, anchor:null};
+const DP = {key:null, kind:'cal', view:'days', y:2026, m:0, d:1, value:'', min:'', empty:false, anchor:null, touched:false};
 function dpGet(key){
   return ({'entry.date':F?.date, 'entry.end':F?.endDate, 'colony.date':G?.date, 'colony.end':G?.endDate, 'log.date':S.f.date, 'ex.from':S.ex.from, 'ex.to':S.ex.to})[key] || '';
 }
@@ -1326,9 +1367,10 @@ function dpSet(key, v){
   if (sheetKind === 'colony') syncColonyForm();
 }
 function dpOpen(btn){
+  if (dateMode() === 'wheel') return whOpen(btn);
   const key = btn.dataset.key, v = dpGet(key), min = btn.dataset.min || '';
   const base = isDate(v) ? v : (isDate(min) && min > today() ? min : today());
-  Object.assign(DP, {key, view:'days', y:+base.slice(0, 4), m:+base.slice(5, 7) - 1, value:v, min, empty:!!btn.dataset.empty, anchor:btn});
+  Object.assign(DP, {kind:'cal', key, view:'days', y:+base.slice(0, 4), m:+base.slice(5, 7) - 1, value:v, min, empty:!!btn.dataset.empty, anchor:btn});
   dpRender();
 }
 function dpClose(){ const a = DP.anchor; DP.key = null; DP.anchor = null; $('#dp').innerHTML = ''; if (a && a.isConnected && window.matchMedia('(hover:hover)').matches) a.focus({preventScroll:true}); }
@@ -1358,7 +1400,14 @@ function dpRender(){
     <div class="dp-head"><button class="icon-button" data-action="dp-step" data-d="-1" aria-label="前へ">${ICON.left}</button><button class="dp-title" data-action="dp-zoom" aria-label="${DP.view === 'years' ? '' : DP.view === 'days' ? '月を選ぶ' : '年を選ぶ'}">${title}</button><button class="icon-button" data-action="dp-step" data-d="1" aria-label="次へ">${ICON.right}</button></div>
     <div class="dp-body">${body}</div>
     <div class="dp-foot">${canToday ? '<button class="text-button" data-action="dp-today">今日</button>' : ''}${DP.empty ? '<button class="text-button" data-action="dp-clear">空欄にする</button>' : ''}<span class="spacer"></span><button class="text-button" data-action="dp-close">閉じる</button></div></div>`;
-  const panel = $('.dp', host), a = DP.anchor;
+  dpPlace($('.dp', host));
+}
+function dpPlace(panel){
+  if (!panel) return;
+  const a = DP.anchor;
+  panel.style.left = panel.style.top = panel.style.transform = '';
+  panel.classList.toggle('sheet', DP.kind === 'wheel' && window.innerWidth < 700);
+  if (panel.classList.contains('sheet')) return;
   if (a && a.isConnected) {
     const r = a.getBoundingClientRect(), w = panel.offsetWidth, ht = panel.offsetHeight;
     let left = Math.min(Math.max(8, r.left), window.innerWidth - w - 8), top = r.bottom + 4;
@@ -1366,6 +1415,69 @@ function dpRender(){
     if (top + ht > window.innerHeight - 8) top = Math.max(8, window.innerHeight - ht - 8);
     panel.style.left = left + 'px'; panel.style.top = top + 'px';
   } else { panel.style.left = '50%'; panel.style.top = '50%'; panel.style.transform = 'translate(-50%,-50%)'; }
+}
+
+/* wheel date picker: nothing on the page changes while it is open; the date is written when it closes */
+const WH = 40;
+const dimOf = (y, m) => new Date(y, m + 1, 0).getDate();
+const whItems = (from, to, unit) => { let s = ''; for (let v = from; v <= to; v++) s += `<div class="wh-i" data-action="wh-item" data-i="${v - from}">${v}${unit}</div>`; return s; };
+const whCol = c => $(`#dp .wh-col[data-col="${c}"]`);
+const whValue = () => `${DP.y}-${pad(DP.m + 1)}-${pad(DP.d)}`;
+function whOpen(btn){
+  const key = btn.dataset.key, v = dpGet(key), min = btn.dataset.min || '';
+  const base = isDate(v) ? v : (isDate(min) && min > today() ? min : today());
+  Object.assign(DP, {kind:'wheel', key, value:v, min, empty:!!btn.dataset.empty, anchor:btn, touched:false, y:+base.slice(0, 4), m:+base.slice(5, 7) - 1, d:+base.slice(8, 10)});
+  DP.y0 = Math.min(1990, DP.y); DP.y1 = Math.max(+today().slice(0, 4) + 2, DP.y);
+  const canToday = !min || today() >= min;
+  $('#dp').innerHTML = `<div class="dp-scrim" data-action="wh-out"></div><div class="dp wh" role="dialog" aria-label="日付を選ぶ">
+    <div class="wh-label" id="wh-label"></div>
+    <div class="wh-cols"><div class="wh-band"></div>
+      <div class="wh-col" data-col="y" tabindex="0" aria-label="年">${whItems(DP.y0, DP.y1, '年')}</div>
+      <div class="wh-col" data-col="m" tabindex="0" aria-label="月">${whItems(1, 12, '月')}</div>
+      <div class="wh-col" data-col="d" tabindex="0" aria-label="日">${whItems(1, dimOf(DP.y, DP.m), '日')}</div></div>
+    <div class="dp-foot">${canToday ? '<button class="text-button" data-action="wh-today">今日</button>' : ''}${DP.empty ? '<button class="text-button" data-action="dp-clear">空欄にする</button>' : ''}<span class="spacer"></span><button class="button small" data-action="wh-done">決定</button></div></div>`;
+  dpPlace($('#dp .dp'));
+  document.querySelectorAll('#dp .wh-col').forEach(col => col.addEventListener('scroll', () => { col._pend = true; clearTimeout(col._t); col._t = setTimeout(() => whSettle(col), 90); }, {passive:true}));
+  whScroll(false); whLabel();
+}
+// Moves made by the app (not the finger) carry a goal, so the wheel's own scroll events don't overwrite the date while it moves.
+function whMove(col, i, smooth){
+  const top = i * WH;
+  col._goal = null;
+  if (Math.abs(col.scrollTop - top) < 1) return;
+  if (!smooth) { col.scrollTop = top; return; }
+  col._goal = i; col._goalAt = Date.now();
+  col.scrollTo({top, behavior:'smooth'});
+}
+function whScroll(smooth){
+  const at = {y:DP.y - DP.y0, m:DP.m, d:DP.d - 1};
+  for (const c of ['y', 'm', 'd']) { const col = whCol(c); if (col) whMove(col, at[c], smooth); }
+}
+function whLabel(){ const l = $('#wh-label'); if (l) l.textContent = `${DP.y}年${DP.m + 1}月${DP.d}日（${dow(whValue())}）`; }
+function whSettle(col){
+  if (DP.kind !== 'wheel' || !DP.key || !col.isConnected) return;
+  clearTimeout(col._t); col._pend = false;
+  const c = col.dataset.col, i = Math.max(0, Math.min(col.children.length - 1, Math.round(col.scrollTop / WH)));
+  if (col._goal != null && Date.now() - col._goalAt < 800) { if (i === col._goal) col._goal = null; return; }
+  col._goal = null;
+  const before = whValue();
+  if (c === 'y') DP.y = DP.y0 + i; else if (c === 'm') DP.m = i; else DP.d = i + 1;
+  if (Math.abs(col.scrollTop - i * WH) > 2) whMove(col, i, true);
+  if (c !== 'd') whFixDays();
+  if (DP.min && whValue() < DP.min) { DP.y = +DP.min.slice(0, 4); DP.m = +DP.min.slice(5, 7) - 1; DP.d = +DP.min.slice(8, 10); whFixDays(); whScroll(true); }
+  if (whValue() !== before) DP.touched = true;
+  whLabel();
+}
+function whFixDays(){
+  const n = dimOf(DP.y, DP.m), col = whCol('d');
+  if (DP.d > n) DP.d = n;
+  if (col && col.children.length !== n) { col.innerHTML = whItems(1, n, '日'); whMove(col, DP.d - 1, false); }
+}
+function whCommit(force){
+  document.querySelectorAll('#dp .wh-col').forEach(col => { if (col._pend) whSettle(col); });
+  const k = DP.key, v = whValue(), go = force || DP.touched;
+  dpClose();
+  if (go) dpSet(k, v);
 }
 
 /* ---------- drawer ---------- */
@@ -1383,17 +1495,18 @@ function closeSheet(mode){
   if (wasOpen && !mode && history.state && history.state.nbDrawer) { try { history.back(); } catch {} }
 }
 window.addEventListener('popstate', () => { if (DP.key) dpClose(); if (sheetKind) closeSheet('pop'); });
-window.addEventListener('resize', () => { if (DP.key) dpRender(); });
+window.addEventListener('resize', () => { if (!DP.key) return; if (DP.kind === 'wheel') dpPlace($('#dp .dp')); else dpRender(); });
 function renderSheet(first){
   const layer = $('#layer');
   if (!sheetKind) { layer.innerHTML = ''; return; }
-  const scroll = first ? 0 : ($('.drawer-body', layer)?.scrollTop || 0);
   const s = ({entry:sheetEntry, colony:sheetColony, detail:sheetDetail, day:sheetDay})[sheetKind]();
-  layer.innerHTML = `<div class="scrim" data-action="close"></div><div class="drawer" role="dialog" aria-modal="true" aria-label="${h(s.title)}">
+  const html = `<div class="scrim" data-action="close"></div><div class="drawer" role="dialog" aria-modal="true" aria-label="${h(s.title)}">
     <div class="drawer-bar"><h2>${h(s.title)}</h2><button class="icon-button" data-action="close" aria-label="閉じる（Esc）">${ICON.x}</button></div>
     <div class="drawer-body">${s.body}</div>${s.foot ? `<div class="save-bar">${s.foot}</div>` : ''}</div>`;
+  // Taps inside the drawer change only what differs, so the drawer and the colony list keep their scroll position.
+  if (first || !$('.drawer', layer)) { layer.innerHTML = html; const b = $('.drawer-body', layer); if (b) b.scrollTop = 0; }
+  else morphInto(layer, html);
   document.body.style.overflow = 'hidden';
-  const b = $('.drawer-body', layer); if (b) b.scrollTop = scroll;
   if (first && window.matchMedia('(hover:hover)').matches) $('.drawer .icon-button', layer)?.focus({preventScroll:true});
 }
 
@@ -1462,7 +1575,7 @@ function scrollToError(){ const e = $('#layer .field-error:not([hidden])'); if (
 function sheetEntry(){
   const f = F, t0 = today();
   if (!f.chipOrder) f.chipOrder = [...new Set([...f.colonies, ...recentColonies().slice(0, 8).map(c => c.id)])];
-  const shownIds = [...new Set([...f.chipOrder, ...f.colonies])].filter(id => colonyOf(id));
+  const shownIds = [...new Set([...f.chipOrder, ...(f.pickerOpen ? [] : f.colonies)])].filter(id => colonyOf(id));
   const quick = [[t0, '今日'], [addDays(t0, -1), '昨日'], [addDays(t0, -2), '一昨日']];
   let typeBody = '';
   if (f.type === 'care') {
@@ -1498,7 +1611,7 @@ function sheetEntry(){
   }
   const body = `
     <div class="group"><span class="field-caption">種別</span><div class="segmented tall fill" style="--n:5">${TYPE_KEYS.map(k => `<button data-action="set-type" data-v="${k}" aria-pressed="${f.type === k}">${TYPES[k].label}</button>`).join('')}</div></div>
-    <div class="group"><span class="field-caption">コロニー${f.type === 'note' ? '<span class="field-hint">　選ばなければ全体へのメモ</span>' : '<span class="field-hint">　複数選べます</span>'}</span>
+    <div class="group"><span class="field-caption">コロニー<span class="field-hint">　${f.type === 'note' ? '選ばなければ全体へのメモ' : '複数選べます'}${f.colonies.length ? `・${f.colonies.length}件選択中` : ''}</span></span>
       <div class="toggles">${shownIds.map(id => { const c = colonyOf(id); return `<button class="toggle" data-action="pick-col" data-id="${h(id)}" aria-pressed="${f.colonies.includes(id)}"><span class="tc">${h(c.code)}</span><small>${h(spShort(c.species))}</small></button>`; }).join('')}
       <button class="pick" data-action="picker" aria-expanded="${f.pickerOpen}">${f.pickerOpen ? '一覧を閉じる' : '一覧から選ぶ'}</button>${canWrite() ? '<button class="pick" data-action="new-colony-inline">コロニーを登録</button>' : ''}</div>
       ${f.pickerOpen ? `<input type="search" id="pq" style="margin-top:8px;width:100%" placeholder="ID・種名で絞り込み" value="${h(f.pickerQ)}" data-input="pq" autocomplete="off"><div class="picker-list" id="picker-list">${pickerListHtml()}</div>` : ''}
@@ -1713,7 +1826,7 @@ const A = {
   'save-entry': () => saveEntry(),
   'set-type': el => { const k = el.dataset.v; if (F.type === k) return; F.type = k; if (!F.editId) { F.period = k === 'cond'; F.endMode = 'open'; } F.error = ''; renderSheet(); },
   'pick-col': el => { toggleIn(F.colonies, el.dataset.id); F.error = ''; renderSheet(); },
-  picker: () => { F.pickerOpen = !F.pickerOpen; renderSheet(); },
+  picker: () => { F.pickerOpen = !F.pickerOpen; if (!F.pickerOpen) F.chipOrder = [...new Set([...F.chipOrder, ...F.colonies])]; renderSheet(); },
   'set-date': el => { F.date = el.dataset.v; renderSheet(); },
   'end-mode': el => { F.endMode = el.dataset.v; if (F.endMode === 'date' && !F.endDate) F.endDate = today() >= F.date ? today() : F.date; renderSheet(); },
   tag: el => { toggleIn(F.tags, el.dataset.v); F.error = ''; renderSheet(); },
@@ -1758,8 +1871,12 @@ const A = {
     try { navigator.clipboard.writeText(t).then(() => toast('出力内容を文字としてコピーしました。'), fallback); } catch { fallback(); }
   },
   print: () => window.print(),
-  'set-datemode': el => { S.dateMode = el.dataset.v; lsSet('nestbook-datemode', S.dateMode); renderAll(); toast(S.dateMode === 'calendar' ? '日付はアプリのカレンダーで選ぶようにしました。' : '日付はスマホ標準の画面で選ぶようにしました。'); },
+  'set-datemode': el => { S.dateMode = el.dataset.v; lsSet('nestbook-datemode2', S.dateMode); renderAll(); toast({wheel:'日付は年・月・日を回して選ぶようにしました。', calendar:'日付はカレンダーで選ぶようにしました。', native:'日付は端末の標準の入力で選ぶようにしました。'}[S.dateMode]); },
   'dp-open': el => dpOpen(el),
+  'wh-done': () => whCommit(true),
+  'wh-out': () => whCommit(false),
+  'wh-today': () => { const k = DP.key; dpClose(); dpSet(k, today()); },
+  'wh-item': el => { el.parentElement.scrollTo({top:+el.dataset.i * WH, behavior:'smooth'}); },
   'dp-close': () => dpClose(),
   'dp-pick': el => { const k = DP.key; dpClose(); dpSet(k, el.dataset.v); },
   'dp-today': () => { const k = DP.key; dpClose(); dpSet(k, today()); },
@@ -1890,6 +2007,9 @@ document.addEventListener('change', ev => {
   }
 });
 document.addEventListener('keydown', ev => {
+  const col = ev.target.classList && ev.target.classList.contains('wh-col') ? ev.target : null;
+  if (col && (ev.key === 'ArrowUp' || ev.key === 'ArrowDown')) { ev.preventDefault(); col.scrollBy({top:ev.key === 'ArrowUp' ? -WH : WH, behavior:'smooth'}); return; }
+  if (DP.kind === 'wheel' && DP.key && ev.key === 'Enter') { ev.preventDefault(); whCommit(true); return; }
   if (ev.key !== 'Escape') return;
   if (DP.key) { dpClose(); return; }
   const open = [...document.querySelectorAll('details.msel[open]')];
