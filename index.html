@@ -382,6 +382,29 @@ details.msel[open] > summary::after{transform:translateY(1px) rotate(-135deg)}
 .msel-list button:hover{background:var(--pale)}
 .msel-list button[aria-selected=true]{background:var(--selected);font-weight:700}
 button,summary,label,a{touch-action:manipulation}
+/* in-app calendar (replaces the phone's own date picker, which closes itself after the year/month wheels) */
+.date-btn{display:inline-flex;align-items:center;min-height:var(--h-field);min-width:11em;padding:0 12px;border:1px solid var(--control-line);background:var(--surface);color:var(--ink);font-size:var(--text-md);text-align:left;white-space:nowrap}
+.date-btn .ph{color:var(--muted)}
+.date-btn.bare{border:0;min-height:38px;min-width:0;padding:0 8px 0 6px;font-size:var(--text-sm);background:transparent}
+.field.stack > .date-btn{width:100%}
+.dp-scrim{position:fixed;inset:0;z-index:89}
+.dp{position:fixed;z-index:90;width:308px;max-width:calc(100vw - 16px);padding:8px 10px 6px;background:var(--surface);border:1px solid var(--control-line);box-shadow:0 10px 30px #0000002e}
+.dp-head{display:flex;align-items:center;gap:4px;margin-bottom:6px}
+.dp-title{flex:1;min-height:36px;border:0;background:none;font-size:var(--text-lg);font-weight:700;color:var(--ink)}
+.dp-title:hover{background:var(--pale)}
+.dp-title::after{content:"";display:inline-block;width:6px;height:6px;margin-left:8px;border:solid var(--muted);border-width:0 1.5px 1.5px 0;transform:translateY(-3px) rotate(45deg)}
+.dp-dow,.dp-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.dp-dow span{text-align:center;font-size:var(--text-xs);color:var(--muted);padding:2px 0}
+.dp-grid button,.dp-grid3 button{min-height:38px;border:1px solid transparent;background:none;color:var(--ink);font-size:var(--text-md)}
+.dp-grid button:hover:not(:disabled),.dp-grid3 button:hover{background:var(--pale)}
+.dp-grid button.td,.dp-grid3 button.td{border-color:var(--control-line)}
+.dp-grid button.sel,.dp-grid3 button.sel{background:var(--ink);border-color:var(--ink);color:var(--page);font-weight:700}
+.dp-grid button:disabled{color:var(--line);cursor:default}
+.dp-grid3{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px 0}
+.dp-grid3 button{min-height:48px}
+.dp-foot{display:flex;align-items:center;gap:4px;margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
+.dp-foot .spacer{flex:1}
+.dp-foot .text-button{font-size:var(--text-md);min-height:36px;padding:4px 8px}
 @media (max-width:700px){.search-line > details.msel{flex:1 1 auto}.inline-select input{font-size:16px}}
 @media print{.notice,.page-heading{display:none!important}.preview-paper.note{width:150mm!important}}
 .key-line{display:flex;gap:8px;align-items:center}
@@ -406,13 +429,14 @@ button,summary,label,a{touch-action:manipulation}
 </div>
 <button class="add-button" id="fab" data-action="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>記録を追加</button>
 <div id="layer"></div>
+<div id="dp"></div>
 <div class="toast-stack" id="toasts" aria-live="polite"></div>
 
 <script>
 (() => {
 'use strict';
 /* ---------- constants ---------- */
-const APP_VERSION = '2026-12-03';
+const APP_VERSION = '2026-12-04';
 const TYPES = {
   care:{label:'飼育', mark:'飼'},
   cond:{label:'条件', mark:'条'},
@@ -885,7 +909,7 @@ function viewLog(){
     <label class="search-field">${ICON.search}<span class="visually-hidden">検索</span><input type="search" id="q" placeholder="ID・種名・内容・メモ・日付を検索" value="${h(f.q)}" data-input="q" autocomplete="off"><button type="button" class="search-clear" data-action="qclear" aria-label="検索語を消す" ${f.q ? '' : 'hidden'}>×</button></label>
     ${menuSelect('ftype', '種別', TYPE_OPTS(), f.type)}
     ${menuSelect('frange', '期間', [['all','全期間'],['7','直近7日'],['30','直近30日'],['date','日付を指定']], f.range)}
-    ${f.range === 'date' ? `<label class="inline-select"><span>日付</span><input type="date" id="fdate" value="${h(f.date)}" data-input="fdate"></label>` : ''}
+    ${f.range === 'date' ? `<span class="inline-select"><span>日付</span>${dateBtn('log.date', f.date, {cls:'bare'})}</span>` : ''}
     ${menuSelect('fcol', 'コロニー', [['', 'すべて'], ...cols.map(c => [c.id, c.code])], f.colony)}
   </div></div>`;
   const list = filteredEntries();
@@ -1176,7 +1200,7 @@ function viewExport(){
   <section class="panel no-print" style="border-top:0;padding-top:0">
     <div class="group"><span class="field-caption">まとめ方</span><div class="segmented tall"><button data-action="ex-mode" data-v="colony" aria-pressed="${ex.mode === 'colony'}">コロニーごとの履歴</button><button data-action="ex-mode" data-v="range" aria-pressed="${ex.mode === 'range'}">日付・期間で全コロニー</button></div></div>
     ${ex.mode === 'range' ? `<div class="group"><span class="field-caption">期間</span><div class="segmented">${[['today','今日'],['yesterday','昨日'],['week','今週'],['month','今月'],['lastmonth','先月'],['custom','日付を指定']].map(([v, l]) => `<button data-action="ex-preset" data-v="${v}" aria-pressed="${ex.preset === v}">${l}</button>`).join('')}</div>${ex.preset !== 'custom' ? `<p class="micro">${fmtYMD(from)} 〜 ${fmtYMD(to)}</p>` : ''}</div>` : ''}
-    ${ex.mode === 'colony' || ex.preset === 'custom' ? `<div class="form-grid"><label class="field stack">開始日${ex.mode === 'colony' ? '<span class="field-hint">空欄なら最初の記録から</span>' : ''}<input type="date" id="exf" value="${h(ex.from)}" data-input="exf"></label><label class="field stack">終了日${ex.mode === 'colony' ? '<span class="field-hint">空欄なら最新の記録まで</span>' : ''}<input type="date" id="ext" value="${h(ex.to)}" data-input="ext"></label></div>` : ''}
+    ${ex.mode === 'colony' || ex.preset === 'custom' ? `<div class="form-grid"><div class="field stack">開始日${ex.mode === 'colony' ? '<span class="field-hint">空欄なら最初の記録から</span>' : ''}${dateBtn('ex.from', ex.from, {empty:ex.mode === 'colony', ph:'最初の記録から'})}</div><div class="field stack">終了日${ex.mode === 'colony' ? '<span class="field-hint">空欄なら最新の記録まで</span>' : ''}${dateBtn('ex.to', ex.to, {empty:ex.mode === 'colony', ph:'最新の記録まで', min:ex.from})}</div></div>` : ''}
     <div class="group"><span class="field-caption">${ex.mode === 'colony' ? 'コロニー（複数選べます）' : 'コロニー（選ばなければ全コロニー）'}</span><div class="toggles">${cols.map(c => `<button class="toggle" data-action="ex-col" data-id="${h(c.id)}" aria-pressed="${ex.colonies.includes(c.id)}"><span class="tc">${h(c.code)}</span></button>`).join('') || '<span class="micro">コロニーがまだありません。</span>'}</div></div>
     <div class="group"><span class="field-caption">含める種別</span><div class="toggles">${TYPE_KEYS.map(k => `<button class="toggle" data-action="ex-type" data-v="${k}" aria-pressed="${ex.types.includes(k)}">${TYPES[k].label}</button>`).join('')}</div></div>
     <div class="form-grid"><div class="group"><span class="field-caption">用紙</span><div class="segmented"><button data-action="ex-paper" data-v="a4" aria-pressed="${ex.paper === 'a4'}">A4</button><button data-action="ex-paper" data-v="note" aria-pressed="${ex.paper === 'note'}">ノート貼付用（幅150mm）</button></div></div>
@@ -1252,6 +1276,74 @@ async function saveSettings(){
   renderAll();
 }
 
+/* ---------- in-app calendar ---------- */
+const dateLabel = v => isDate(v) ? `${fmtYMD(v)}（${dow(v)}）` : '';
+function dateBtn(key, value, o = {}){
+  const ph = o.ph || '日付を選ぶ';
+  return `<button type="button" class="date-btn ${o.cls || ''}" data-action="dp-open" data-key="${key}" data-min="${h(o.min || '')}" data-empty="${o.empty ? 1 : ''}" data-ph="${h(ph)}" aria-haspopup="dialog">${isDate(value) ? dateLabel(value) : `<span class="ph">${h(ph)}</span>`}</button>`;
+}
+const DP = {key:null, view:'days', y:2026, m:0, value:'', min:'', empty:false, anchor:null};
+function dpGet(key){
+  return ({'entry.date':F?.date, 'entry.end':F?.endDate, 'colony.date':G?.date, 'colony.end':G?.endDate, 'log.date':S.f.date, 'ex.from':S.ex.from, 'ex.to':S.ex.to})[key] || '';
+}
+function dpSet(key, v){
+  switch (key) {
+    case 'entry.date': F.date = v; break;
+    case 'entry.end': F.endDate = v; break;
+    case 'colony.date': G.date = v; if (v && !G.editId && /^\d{8}-\d+$/.test(G.code)) { G.code = nextCode(v); const c = $('#g-code'); if (c) c.value = G.code; } break;
+    case 'colony.end': G.endDate = v; break;
+    case 'log.date': S.f.date = v; S.limit = 120; renderAll(); return;
+    case 'ex.from': S.ex.from = v; if (S.ex.to && v && S.ex.to < v) S.ex.to = v; renderAll(); return;
+    case 'ex.to': S.ex.to = v; renderAll(); return;
+  }
+  const b = document.querySelector(`.date-btn[data-key="${key}"]`);
+  if (b) b.innerHTML = isDate(v) ? dateLabel(v) : `<span class="ph">${h(b.dataset.ph)}</span>`;
+  if (sheetKind === 'entry') syncEntryForm();
+  if (sheetKind === 'colony') syncColonyForm();
+}
+function dpOpen(btn){
+  const key = btn.dataset.key, v = dpGet(key), min = btn.dataset.min || '';
+  const base = isDate(v) ? v : (isDate(min) && min > today() ? min : today());
+  Object.assign(DP, {key, view:'days', y:+base.slice(0, 4), m:+base.slice(5, 7) - 1, value:v, min, empty:!!btn.dataset.empty, anchor:btn});
+  dpRender();
+}
+function dpClose(){ const a = DP.anchor; DP.key = null; DP.anchor = null; $('#dp').innerHTML = ''; if (a && a.isConnected && window.matchMedia('(hover:hover)').matches) a.focus({preventScroll:true}); }
+function dpRender(){
+  const host = $('#dp'), t0 = today();
+  let title, body;
+  if (DP.view === 'days') {
+    title = `${DP.y}年${DP.m + 1}月`;
+    const lead = new Date(DP.y, DP.m, 1).getDay(), n = new Date(DP.y, DP.m + 1, 0).getDate();
+    let cells = '<span></span>'.repeat(lead);
+    for (let d = 1; d <= n; d++) {
+      const v = `${DP.y}-${pad(DP.m + 1)}-${pad(d)}`;
+      cells += `<button data-action="dp-pick" data-v="${v}" class="${v === DP.value ? 'sel' : ''} ${v === t0 ? 'td' : ''}" ${DP.min && v < DP.min ? 'disabled' : ''} aria-label="${DP.y}年${DP.m + 1}月${d}日">${d}</button>`;
+    }
+    body = `<div class="dp-dow">${DOW.split('').map(x => `<span>${x}</span>`).join('')}</div><div class="dp-grid">${cells}</div>`;
+  } else if (DP.view === 'months') {
+    title = `${DP.y}年`;
+    const sy = +(DP.value || '').slice(0, 4), sm = +(DP.value || '').slice(5, 7) - 1, ty = +t0.slice(0, 4), tm = +t0.slice(5, 7) - 1;
+    body = `<div class="dp-grid3">${Array.from({length:12}, (_, i) => `<button data-action="dp-month" data-v="${i}" class="${DP.y === sy && i === sm ? 'sel' : ''} ${DP.y === ty && i === tm ? 'td' : ''}">${i + 1}月</button>`).join('')}</div>`;
+  } else {
+    const start = Math.floor(DP.y / 12) * 12, sy = +(DP.value || '').slice(0, 4), ty = +t0.slice(0, 4);
+    title = `${start}〜${start + 11}年`;
+    body = `<div class="dp-grid3">${Array.from({length:12}, (_, i) => start + i).map(y => `<button data-action="dp-year" data-v="${y}" class="${y === sy ? 'sel' : ''} ${y === ty ? 'td' : ''}">${y}</button>`).join('')}</div>`;
+  }
+  const canToday = !DP.min || t0 >= DP.min;
+  host.innerHTML = `<div class="dp-scrim" data-action="dp-close"></div><div class="dp" role="dialog" aria-label="日付を選ぶ">
+    <div class="dp-head"><button class="icon-button" data-action="dp-step" data-d="-1" aria-label="前へ">${ICON.left}</button><button class="dp-title" data-action="dp-zoom" aria-label="${DP.view === 'years' ? '' : DP.view === 'days' ? '月を選ぶ' : '年を選ぶ'}">${title}</button><button class="icon-button" data-action="dp-step" data-d="1" aria-label="次へ">${ICON.right}</button></div>
+    ${body}
+    <div class="dp-foot">${canToday ? '<button class="text-button" data-action="dp-today">今日</button>' : ''}${DP.empty ? '<button class="text-button" data-action="dp-clear">空欄にする</button>' : ''}<span class="spacer"></span><button class="text-button" data-action="dp-close">閉じる</button></div></div>`;
+  const panel = $('.dp', host), a = DP.anchor;
+  if (a && a.isConnected) {
+    const r = a.getBoundingClientRect(), w = panel.offsetWidth, ht = panel.offsetHeight;
+    let left = Math.min(Math.max(8, r.left), window.innerWidth - w - 8), top = r.bottom + 4;
+    if (top + ht > window.innerHeight - 8) top = Math.max(8, r.top - ht - 4);
+    if (top + ht > window.innerHeight - 8) top = Math.max(8, window.innerHeight - ht - 8);
+    panel.style.left = left + 'px'; panel.style.top = top + 'px';
+  } else { panel.style.left = '50%'; panel.style.top = '50%'; panel.style.transform = 'translate(-50%,-50%)'; }
+}
+
 /* ---------- drawer ---------- */
 let F = null, G = null, sheetKind = null, detailId = null, armDel = false, dayCtx = null;
 function openSheet(kind){
@@ -1260,12 +1352,14 @@ function openSheet(kind){
 }
 // mode 'pop': closed by the browser Back; 'nav': about to move to another page (go() reuses the history entry)
 function closeSheet(mode){
+  if (DP.key) dpClose();
   const wasOpen = !!sheetKind;
   sheetKind = null; F = null; G = null; $('#layer').innerHTML = ''; document.body.style.overflow = '';
   document.querySelectorAll('.item-row.is-current').forEach(r => r.classList.remove('is-current'));
   if (wasOpen && !mode && history.state && history.state.nbDrawer) { try { history.back(); } catch {} }
 }
-window.addEventListener('popstate', () => { if (sheetKind) closeSheet('pop'); });
+window.addEventListener('popstate', () => { if (DP.key) dpClose(); if (sheetKind) closeSheet('pop'); });
+window.addEventListener('resize', () => { if (DP.key) dpRender(); });
 function renderSheet(first){
   const layer = $('#layer');
   if (!sheetKind) { layer.innerHTML = ''; return; }
@@ -1328,7 +1422,7 @@ function syncEntryForm(){
   const f = F; if (!f) return;
   document.querySelectorAll('#layer [data-action="set-date"]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === f.date)));
   const fut = $('#f-future'); if (fut) fut.hidden = !(f.date > today());
-  const end = $('#f-end'); if (end) end.min = f.date;
+  const eb = document.querySelector('#layer .date-btn[data-key="entry.end"]'); if (eb) eb.dataset.min = f.date;
   const pn = $('#prev-note'); if (pn) { const html = prevNoteHtml(); if (pn.innerHTML !== html) pn.innerHTML = html; }
   const tot = $('#step-total'); if (tot) tot.textContent = stepTotalText(f.cond.steps);
 }
@@ -1384,10 +1478,10 @@ function sheetEntry(){
       <button class="pick" data-action="picker" aria-expanded="${f.pickerOpen}">${f.pickerOpen ? '一覧を閉じる' : '一覧から選ぶ'}</button>${canWrite() ? '<button class="pick" data-action="new-colony-inline">コロニーを登録</button>' : ''}</div>
       ${f.pickerOpen ? `<input type="search" id="pq" style="margin-top:8px;width:100%" placeholder="ID・種名で絞り込み" value="${h(f.pickerQ)}" data-input="pq" autocomplete="off"><div class="picker-list" id="picker-list">${pickerListHtml()}</div>` : ''}
     </div>
-    <div class="group"><span class="field-caption">${f.period ? '開始日' : '日付'}</span><div class="step"><div class="segmented tall">${quick.map(([d, l]) => `<button data-action="set-date" data-v="${d}" aria-pressed="${f.date === d}">${l}</button>`).join('')}</div><input type="date" id="f-date" value="${h(f.date)}" data-bind="date" aria-label="日付を選ぶ"></div>
+    <div class="group"><span class="field-caption">${f.period ? '開始日' : '日付'}</span><div class="step"><div class="segmented tall">${quick.map(([d, l]) => `<button data-action="set-date" data-v="${d}" aria-pressed="${f.date === d}">${l}</button>`).join('')}</div>${dateBtn('entry.date', f.date)}</div>
       <p class="micro" id="f-future" ${f.date > t0 ? '' : 'hidden'}>未来の日付になっています。</p></div>
     <div class="group"><label class="check"><input type="checkbox" id="f-period" data-input="period" ${f.period ? 'checked' : ''}>期間として記録する</label>
-      ${f.period ? `<div class="step" style="margin-top:6px"><span class="field-caption" style="margin:0">終了日</span><div class="segmented"><button data-action="end-mode" data-v="open" aria-pressed="${f.endMode === 'open'}">未定（継続中）</button><button data-action="end-mode" data-v="date" aria-pressed="${f.endMode === 'date'}">日付を指定</button></div>${f.endMode === 'date' ? `<input type="date" id="f-end" value="${h(f.endDate)}" data-bind="endDate" min="${h(f.date)}" aria-label="終了日">` : ''}</div>` : ''}</div>
+      ${f.period ? `<div class="step" style="margin-top:6px"><span class="field-caption" style="margin:0">終了日</span><div class="segmented"><button data-action="end-mode" data-v="open" aria-pressed="${f.endMode === 'open'}">未定（継続中）</button><button data-action="end-mode" data-v="date" aria-pressed="${f.endMode === 'date'}">日付を指定</button></div>${f.endMode === 'date' ? `${dateBtn('entry.end', f.endDate, {min:f.date, ph:'終了日を選ぶ'})}` : ''}</div>` : ''}</div>
     ${typeBody}
     <div id="prev-note">${prevNoteHtml()}</div>
     <label class="field stack">${f.type === 'note' ? '内容' : 'メモ'}<textarea id="f-text" data-bind="text" placeholder="${f.type === 'note' ? '観察したこと・気づいたこと' : '補足があれば'}">${h(f.text)}</textarea></label>
@@ -1443,8 +1537,9 @@ async function saveEntry(){
 function blankColony(){ const t0 = today(); return {editId:null, code:nextCode(t0), species:'', how:'採集', date:t0, place:'', by:'', notes:'', status:'active', endDate:'', endReason:'', error:'', armDelete:false, returnToEntry:false}; }
 function sheetColony(){
   const g = G;
-  const species = [...new Set([...S.colonies.values()].map(c => c.species).filter(Boolean))];
-  const places = [...new Set([...S.colonies.values()].map(c => c.origin?.place).filter(Boolean))].slice(0, 20);
+  const recent = [...S.colonies.values()].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  const species = [...new Set(recent.map(c => (c.species || '').trim()).filter(Boolean))];
+  const places = [...new Set(recent.map(c => (c.origin?.place || '').trim()).filter(Boolean))].slice(0, 20);
   const dup = [...S.colonies.values()].some(c => c.code === g.code.trim() && c.id !== g.editId);
   const body = `
   <label class="field stack">ID<span class="field-hint">入手日から作った番号です。変えてもかまいません。</span><input type="text" id="g-code" value="${h(g.code)}" data-bind="code" autocomplete="off" placeholder="20261130-04"></label>
@@ -1452,12 +1547,12 @@ function sheetColony(){
   <label class="field stack">種名<input type="text" id="g-sp" value="${h(g.species)}" data-bind="species" list="splist" placeholder="例：Camponotus japonicus（クロオオアリ）" autocomplete="off"></label><datalist id="splist">${species.map(s => `<option value="${h(s)}">`).join('')}</datalist>
   ${species.length ? `<div style="margin:-10px 0 16px"><div class="toggles">${species.slice(0, 6).map(s => `<button class="toggle" data-action="g-sp" data-v="${h(s)}" aria-pressed="${g.species === s}">${h(spShort(s))}</button>`).join('')}</div></div>` : ''}
   <div class="group"><span class="field-caption">入手方法</span><div class="segmented">${ORIGINS.map(v => `<button data-action="g-how" data-v="${v}" aria-pressed="${g.how === v}">${v}</button>`).join('')}</div></div>
-  <div class="form-grid"><div class="field stack"><label for="g-date">入手日（採集日）</label><span class="key-line"><input type="date" id="g-date" value="${h(g.date)}" data-bind="date"><button class="button secondary" id="g-nodate" data-action="g-nodate" ${g.date ? '' : 'hidden'}>空欄にする</button></span><span class="field-hint" id="g-date-hint" ${g.date ? 'hidden' : ''}>空欄のまま登録できます</span></div>
+  <div class="form-grid"><div class="field stack"><span>入手日（採集日）</span><span class="key-line">${dateBtn('colony.date', g.date, {empty:true, ph:'空欄'})}<button class="button secondary" id="g-nodate" data-action="g-nodate" ${g.date ? '' : 'hidden'}>空欄にする</button></span><span class="field-hint" id="g-date-hint" ${g.date ? 'hidden' : ''}>空欄のまま登録できます</span></div>
   <label class="field stack">採集者・入手元<input type="text" id="g-by" value="${h(g.by)}" data-bind="by" placeholder="例：研究室ストック"></label></div>
   <label class="field stack">採集地・入手場所<input type="text" id="g-place" value="${h(g.place)}" data-bind="place" list="plist" placeholder="例：愛知県名古屋市 東山公園"></label><datalist id="plist">${places.map(s => `<option value="${h(s)}">`).join('')}</datalist>
   <label class="field stack">メモ<span class="field-hint">構成や飼育方法など</span><textarea id="g-notes" data-bind="notes" placeholder="例：女王1、ワーカー約30。石膏巣で飼育">${h(g.notes)}</textarea></label>
   ${g.editId ? `<section class="panel"><h2 style="font-size:var(--text-lg)">状態</h2><div class="segmented" style="margin-bottom:12px"><button data-action="g-status" data-v="active" aria-pressed="${g.status !== 'ended'}">飼育中</button><button data-action="g-status" data-v="ended" aria-pressed="${g.status === 'ended'}">終了</button></div>
-    ${g.status === 'ended' ? `<div class="form-grid"><label class="field stack">終了日<input type="date" id="g-end" value="${h(g.endDate)}" data-bind="endDate"></label><label class="field stack">理由<input type="text" id="g-er" value="${h(g.endReason)}" data-bind="endReason" placeholder="例：全個体液浸"></label></div>` : ''}</section>
+    ${g.status === 'ended' ? `<div class="form-grid"><div class="field stack">終了日${dateBtn('colony.end', g.endDate)}</div><label class="field stack">理由<input type="text" id="g-er" value="${h(g.endReason)}" data-bind="endReason" placeholder="例：全個体液浸"></label></div>` : ''}</section>
     <section class="panel"><h2 style="font-size:var(--text-lg)">このコロニーを削除</h2><p class="micro" style="margin:0 0 10px">このコロニーだけの記録も削除されます。ほかのコロニーと一緒に付けた記録からは、このコロニーが外れます。元に戻せません。</p>
     <button class="button small danger ${g.armDelete ? 'armed' : ''}" data-action="del-colony">${g.armDelete ? 'もう一度押すと削除します' : `${h(g.code)}を削除`}</button></section>` : ''}
   ${g.error ? `<p class="field-error" role="alert">${h(g.error)}</p>` : ''}`;
@@ -1638,6 +1733,20 @@ const A = {
     try { navigator.clipboard.writeText(t).then(() => toast('出力内容を文字としてコピーしました。'), fallback); } catch { fallback(); }
   },
   print: () => window.print(),
+  'dp-open': el => dpOpen(el),
+  'dp-close': () => dpClose(),
+  'dp-pick': el => { const k = DP.key; dpClose(); dpSet(k, el.dataset.v); },
+  'dp-today': () => { const k = DP.key; dpClose(); dpSet(k, today()); },
+  'dp-clear': () => { const k = DP.key; dpClose(); dpSet(k, ''); },
+  'dp-zoom': () => { DP.view = DP.view === 'days' ? 'months' : 'years'; dpRender(); },
+  'dp-month': el => { DP.m = +el.dataset.v; DP.view = 'days'; dpRender(); },
+  'dp-year': el => { DP.y = +el.dataset.v; DP.view = 'months'; dpRender(); },
+  'dp-step': el => {
+    const d = +el.dataset.d;
+    if (DP.view === 'days') { DP.m += d; if (DP.m < 0) { DP.m = 11; DP.y--; } if (DP.m > 11) { DP.m = 0; DP.y++; } }
+    else DP.y += DP.view === 'months' ? d : d * 12;
+    dpRender();
+  },
   msel: el => {
     const k = el.dataset.key, v = el.dataset.v;
     const d = el.closest('details'); if (d) d.open = false;
@@ -1753,6 +1862,7 @@ document.addEventListener('change', ev => {
 });
 document.addEventListener('keydown', ev => {
   if (ev.key !== 'Escape') return;
+  if (DP.key) { dpClose(); return; }
   const open = [...document.querySelectorAll('details.msel[open]')];
   if (open.length) { open.forEach(d => { d.open = false; }); return; }
   if (sheetKind) closeSheet();
