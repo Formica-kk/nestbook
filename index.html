@@ -501,7 +501,7 @@ input.date-in.bare{border:0;min-height:38px;width:10.5em;padding:0 6px;backgroun
 (() => {
 'use strict';
 /* ---------- constants ---------- */
-const APP_VERSION = '2026-12-06.4';
+const APP_VERSION = '2026-12-12';
 const TYPES = {
   care:{label:'飼育', mark:'飼'},
   cond:{label:'条件', mark:'条'},
@@ -1700,7 +1700,7 @@ function stepTotalText(steps){ const t = steps.reduce((a, s) => a + (parseFloat(
 function prevNoteHtml(){
   const f = F;
   const prev = f.type === 'cond' && !f.editId && f.colonies.length && isDate(f.date) ? openCondsFor(f.colonies, f.date, null) : [];
-  return prev.length ? `<div class="group"><label class="check"><input type="checkbox" id="f-close" data-input="closePrev" ${f.closePrev ? 'checked' : ''}>継続中の飼育条件（${h(prev.map(e => condShort(e.cond) || '条件').join('、'))}）をこの日で終了する</label></div>` : '';
+  return prev.length ? `<div class="group"><label class="check"><input type="checkbox" id="f-close" data-input="closePrev" ${f.closePrev ? 'checked' : ''}>それまでの飼育条件（${h(prev.map(e => condShort(e.cond) || '条件').join('、'))}）をこの開始日で終了する</label></div>` : '';
 }
 // Update what depends on a field without rebuilding the drawer (rebuilding would close an open date picker or keyboard).
 function syncEntryForm(){
@@ -1901,7 +1901,8 @@ function sheetDetail(){
     ${sum && e.text ? `<p class="detail-text">${h(e.text)}</p>` : ''}
     ${e.period ? `<div class="detail-decide"><span>${periodText(e)}</span>${canWrite() ? (isOpen(e) ? `<button class="row-button" data-action="end-cond" data-id="${h(e.id)}">${openCols.length > 1 ? `${openCols.length}件とも今日で終了` : '今日で終了'}</button>` : e.colonies.length > 1 ? '' : `<button class="row-button" data-action="reopen" data-id="${h(e.id)}">継続中に戻す</button>`) : ''}</div>${perCol}${endHint}` : ''}
     <section class="panel" style="margin-top:14px"><h2 style="font-size:var(--text-lg)">コロニー</h2>${e.colonies.length ? `<div class="actions">${e.colonies.map(id => `<button class="text-button" data-action="open-colony" data-id="${h(id)}">${h(codeOf(id))}${colonyOf(id)?.species ? '　' + h(spShort(colonyOf(id).species)) : ''}</button>`).join('')}</div>` : '<p class="micro" style="margin:0">全体へのメモ（コロニーを選んでいません）</p>'}</section>
-    ${canWrite() ? `<div class="detail-actions"><button class="button" data-action="edit-entry">編集</button><button class="button secondary" data-action="copy-entry">内容を写して新しく記録</button></div>
+    ${canWrite() ? `<div class="detail-actions"><button class="button" data-action="edit-entry">編集</button><button class="button secondary" data-action="copy-entry">${e.type === 'cond' && isOpen(e) ? 'ある日から条件を変える' : '内容を写して新しく記録'}</button></div>
+    ${e.type === 'cond' && isOpen(e) ? '<p class="micro">「ある日から条件を変える」は、この内容を写した新しい記録を開きます。温度などと開始日を直して保存すると、この記録はその開始日で終了します。</p>' : ''}
     <section class="panel" style="margin-top:18px"><h2 style="font-size:var(--text-lg)">この記録を削除</h2><p class="micro" style="margin:0 0 10px">削除した記録は元に戻せません。</p><button class="button small danger ${armDel ? 'armed' : ''}" data-action="del-entry">${armDel ? 'もう一度押すと削除します' : 'この記録を削除'}</button></section>` : ''}
     <p class="micro">${e.updatedAt ? '最終更新 ' + new Date(e.updatedAt).toLocaleString('ja-JP') : ''}</p>`;
   return {title:'記録の詳細', body};
