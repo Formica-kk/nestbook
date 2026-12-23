@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-title" content="Nestbook">
-<meta name="robots" content="noindex">
+<meta name="description" content="アリの飼育コロニーを記録するアプリ。記録は自分のGoogleスプレッドシートに保存されます。">
 <title>Nestbook</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -119,6 +119,8 @@ main{padding:28px max(32px,env(safe-area-inset-right,0px)) 96px 32px;max-width:1
 .button.danger.armed{background:var(--danger);border-color:var(--danger);color:var(--surface)}
 .button:disabled{cursor:not-allowed;opacity:.6}
 .button svg{width:16px;height:16px}
+a.button{text-decoration:none}
+.about a{color:var(--accent)}
 .text-button{border:0;background:none;padding:4px 5px;color:var(--accent);font-size:var(--text-sm)}
 .text-button:hover{text-decoration:underline}
 .actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
@@ -160,7 +162,7 @@ input.num{width:4.2em;text-align:right;padding:0 8px}
 .segmented.tool button{min-height:var(--h-tool)}
 .segmented.fill{display:grid;grid-template-columns:repeat(var(--n),1fr);padding-right:1px}
 .toggles{display:flex;flex-wrap:wrap;gap:6px}
-.toggle{display:inline-flex;align-items:center;gap:6px;min-height:var(--h-row);max-width:100%;padding:0 9px;border:1px solid var(--control-line);background:var(--surface);color:var(--ink);font-size:var(--text-sm);white-space:nowrap;text-align:left}
+.toggle{display:inline-flex;align-items:center;gap:6px;min-height:var(--h-row);max-width:100%;padding:2px 9px;border:1px solid var(--control-line);background:var(--surface);color:var(--ink);font-size:var(--text-sm);white-space:normal;overflow-wrap:anywhere;text-align:left}
 .toggle .tc{white-space:normal;overflow-wrap:anywhere;min-width:0}
 .toggle::before{content:"";width:11px;height:11px;border:1.5px solid currentColor;flex:none}
 .toggle[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--page)}
@@ -335,8 +337,8 @@ h1{overflow-wrap:anywhere}
 
 /* ---------- export ---------- */
 .preview-wrap{background:var(--pale);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:16px 12px;overflow-x:auto}
-.preview-paper{background:#fff;color:#111;margin:0 auto;padding:10mm;box-shadow:0 1px 6px rgba(0,0,0,.15);width:210mm;max-width:none}
-.preview-paper.note{width:170mm}
+.preview-paper{background:#fff;color:#111;margin:0 auto;padding:12mm;box-shadow:0 1px 6px rgba(0,0,0,.15);width:210mm;max-width:none}
+.preview-paper.note{width:174mm}
 .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}
 
 /* ---------- report (shared with the saved file) ---------- */
@@ -347,13 +349,21 @@ h1{overflow-wrap:anywhere}
 .rp h2 .s{font-style:italic;font-weight:400}
 .rp h3{font-size:8.5pt;margin:3mm 0 1mm;color:#333}
 .rp .info{font-size:8pt;color:#333;margin-bottom:1mm}
-.rp table{width:100%;border-collapse:collapse}
+.rp table{width:100%;border-collapse:collapse;table-layout:fixed}
+.rp col.p{width:36mm}
+.rp col.dt{width:21mm}
+.rp col.ty{width:14mm}
+.rp h1,.rp h2 span,.rp .rmeta,.rp .info{overflow-wrap:anywhere;min-width:0}
 .rp th{font-size:7.5pt;color:#555;text-align:left;font-weight:700;border-bottom:.6pt solid #555;padding:.6mm 1.2mm}
 .rp td{border-bottom:.3pt solid #bbb;padding:.8mm 1.2mm;vertical-align:top;overflow-wrap:anywhere}
 .rp td.d{white-space:nowrap;font-size:8pt}
-.rp td.c{font-size:8pt;max-width:32mm;overflow-wrap:anywhere}
+.rp .cl{font-size:7.5pt;color:#444;line-height:1.4}
+.rp .cl span,.rp .rmeta span{display:inline-block;max-width:100%;overflow-wrap:anywhere;margin-right:1.6mm}
+.rp tr.two td{border-bottom:0;padding-bottom:0}
+.rp h1,.rp h2,.rp h3,.rp .info{break-after:avoid}
+.rp tr,.rp tbody.g{break-inside:avoid}
 .rp td.t{white-space:nowrap;font-size:8pt}
-.rp tr.cont td.d{color:transparent}
+.rp tr.cont td.d{color:#aaa}
 .rp .tg{display:inline-block;border:.5pt solid #444;padding:0 1mm;font-size:7pt;line-height:1.35}
 .rp .x{color:#444}
 .rp .foot{margin-top:4mm;font-size:7pt;color:#777;display:flex;justify-content:space-between}
@@ -396,9 +406,10 @@ h1{overflow-wrap:anywhere}
   @page{size:A4;margin:12mm}
   body{background:#fff}
   body::before,.sidebar,.topbar,.add-button,.scrim,.drawer,.toast-stack,.no-print{display:none!important}
-  .app-shell{display:block} main{padding:0!important;max-width:none!important}
-  .preview-wrap{border:0;background:none;padding:0}
-  .preview-paper{box-shadow:none;padding:0;width:auto;zoom:1!important}
+  html,body{width:auto!important;min-width:0!important;height:auto!important;overflow:visible!important}
+  .app-shell{display:block} main{padding:0!important;width:auto!important;max-width:none!important}
+  .preview-wrap{border:0;background:none;padding:0;overflow:visible!important}
+  .preview-paper{box-shadow:none;margin:0;padding:0!important;width:auto!important;max-width:100%!important;zoom:1!important}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 /* custom menus: tap an option and the menu closes (no native wheel picker) */
@@ -471,7 +482,7 @@ input.date-in.bare{border:0;min-height:38px;width:10.5em;padding:0 6px;backgroun
 .wh.sheet .dp-foot .button{min-height:var(--h-field);padding:0 22px;font-size:var(--text-lg)}
 @media (max-width:700px){.search-line > details.msel{flex:1 1 auto}.inline-select input{font-size:16px}
   .sel-bar{left:10px;right:10px;bottom:calc(var(--tabbar) + 10px + env(safe-area-inset-bottom,0px))}}
-@media print{.notice,.page-heading{display:none!important}.preview-paper.note{width:150mm!important}}
+@media print{.notice,.page-heading{display:none!important}.preview-paper.note{width:150mm!important;max-width:100%!important}}
 .key-line{display:flex;gap:8px;align-items:center}
 .key-line input{flex:1;min-width:0}
 .status-line{display:flex;align-items:center;gap:8px;margin:0 0 14px;font-weight:700}
@@ -501,7 +512,8 @@ input.date-in.bare{border:0;min-height:38px;width:10.5em;padding:0 6px;backgroun
 (() => {
 'use strict';
 /* ---------- constants ---------- */
-const APP_VERSION = '2026-12-12';
+const APP_VERSION = '2026-12-23';
+const REPO_URL = 'https://github.com/formica-kk/nestbook';  // 自分用に改造して公開するときは、ここを自分のリポジトリに変える
 const TYPES = {
   care:{label:'飼育', mark:'飼'},
   cond:{label:'条件', mark:'条'},
@@ -553,7 +565,7 @@ function sinceAcq(s){
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const clone = o => JSON.parse(JSON.stringify(o));
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };
-const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 const relDay = s => { const n = diff(s, today()); return n === 0 ? '今日' : n === 1 ? '昨日' : n === 2 ? '一昨日' : ''; };
 const trunc = (s, n) => s.length > n ? s.slice(0, n - 1) + '…' : s;
 const spShort = s => (s || '').split(/[（(]/)[0].trim();
@@ -577,7 +589,7 @@ const S = {
   ex:{mode:'colony', colonies:[], from:'', to:'', preset:'month', types:[...TYPE_KEYS], paper:'a4', detail:'sum'},
   importData:null, armSample:false,
   sync:{state:'idle', pending:0, last:null, error:''},
-  setup:{url:'', key:'', show:false, checking:false, msg:'', msgKind:'', fromLink:false, armDisconnect:false, link:''}
+  setup:{url:'', key:'', show:false, checking:false, msg:'', msgKind:'', fromLink:false, armDisconnect:false, link:'', ask:null}
 };
 
 /* ---------- storage ---------- */
@@ -606,13 +618,30 @@ function viewOf(col, o){
   const end = o.period ? (isOpen(o) ? '継続中' : lastEnd(o)) : '';
   return [o.date, end, TYPES[o.type]?.label || '', (o.colonies || []).map(codeOf).join(' '), summary(o), o.text || ''];
 }
-function makeSheet(cfg, onStatus){
+// carry: true when the unsent records are to go to a new address
+function makeSheet(cfg, onStatus, carry){
   let cache = lsGet(CACHE_KEY, null);
-  if (!cache || cache.url !== cfg.url) { cache = {url:cfg.url, since:0, colonies:{}, entries:{}}; lsSet(QUEUE_KEY, []); }
+  // Without a cached copy (it is given up when the storage is full) the unsent records still belong to this address.
+  if (!cache || cache.url !== cfg.url) { if (cache && !carry) lsSet(QUEUE_KEY, []); cache = {url:cfg.url, since:0, colonies:{}, entries:{}}; }
   let queue = lsGet(QUEUE_KEY, []);
+  if (carry && Array.isArray(carry)) queue = carry;
+  for (const op of queue) if (!((cache[op.col][op.id]?.updatedAt || 0) >= op.updatedAt)) cache[op.col][op.id] = {data:op.data, updatedAt:op.updatedAt, deleted:!!op.deleted};
   const subs = {};
-  const st = {state:'idle', pending:queue.length, last:cache.last || null, error:''};
-  const save = () => { lsSet(CACHE_KEY, cache); lsSet(QUEUE_KEY, queue); };
+  const st = {state:'idle', pending:queue.length, last:cache.last || null, error:'', storage:'ok'};
+  // Another tab may hold unsent records that this one has not seen: leave them in the list.
+  const mergedQueue = () => {
+    const other = lsGet(QUEUE_KEY, []).filter(op => op && cache[op.col] && !((cache[op.col][op.id]?.updatedAt || 0) >= op.updatedAt));
+    return other.length ? [...queue, ...other] : queue;
+  };
+  // The unsent records come first. If the storage is full, the copy of what the spreadsheet already has gives way.
+  // storage: 'ok' / 'copy' (only the copy could not be saved) / 'none' (unsent records exist only on this page)
+  const save = () => {
+    const q = mergedQueue();
+    let okQ = lsSet(QUEUE_KEY, q);
+    if (!okQ) { try { localStorage.removeItem(CACHE_KEY); } catch {} okQ = lsSet(QUEUE_KEY, q); }
+    const okC = lsSet(CACHE_KEY, cache);
+    st.storage = okQ || !queue.length ? (okC ? 'ok' : 'copy') : 'none';
+  };
   const rows = col => Object.entries(cache[col]).filter(([, r]) => !r.deleted && r.data).map(([id, r]) => ({...r.data, id}));
   const emit = col => subs[col] && subs[col](rows(col), {fromCache:false});
   const status = patch => { Object.assign(st, patch || {}); st.pending = queue.length; onStatus({...st}); };
@@ -663,13 +692,13 @@ function makeSheet(cfg, onStatus){
     } catch (e) { fail(e); }
     finally { pulling = false; }
   }
-  function write(col, id, data, deleted){
+  function write(col, id, data, deleted, bulk){
     const updatedAt = Math.max(Date.now(), (cache[col][id]?.updatedAt || 0) + 1);
     cache[col][id] = {data:deleted ? null : data, updatedAt, deleted:!!deleted};
     const op = {col, id, updatedAt, deleted:!!deleted, data:deleted ? null : data, view:deleted ? null : viewOf(col, {...data, id})};
     const i = queue.findIndex(o => o.col === col && o.id === id);
     if (i >= 0) queue[i] = op; else queue.push(op);
-    save(); emit(col); status({}); flush();
+    if (!bulk) { save(); emit(col); status({}); flush(); }
   }
   let timer = null;
   const onVis = () => { if (document.visibilityState === 'visible') pull(); };
@@ -678,6 +707,8 @@ function makeSheet(cfg, onStatus){
     sub(col, cb){ subs[col] = cb; setTimeout(() => emit(col), 0); return () => {}; },
     async set(col, id, v){ write(col, id, v, false); },
     async del(col, id){ write(col, id, null, true); },
+    setMany(list){ for (const [col, id, v] of list) write(col, id, v, false, true); save(); emit('colonies'); emit('entries'); status({}); flush(); },
+    unsent: () => queue.slice(),
     pull, flush,
     pending: () => queue.length,
     start(){
@@ -691,7 +722,7 @@ function makeSheet(cfg, onStatus){
 }
 async function put(col, obj){
   const {id, ...body} = obj;
-  try { await enqueue(col + '/' + id, () => store.set(col, id, body)); return true; }
+  try { await enqueue(col + '/' + id, () => store.set(col, id, body)); if (S.sync.storage === 'none') writeError(); return true; }
   catch (e) { writeError(e); return false; }
 }
 async function remove(col, id){
@@ -699,7 +730,7 @@ async function remove(col, id){
   catch (e) { writeError(e); return false; }
 }
 function writeError(){
-  toast('この端末に保存できませんでした。ブラウザの保存領域を確かめてください。', 'error');
+  toast('この端末に保存できませんでした。スプレッドシートに送り終わるまで、このページを閉じないでください。', 'error');
 }
 const SYNC_ERR = {
   wrong_key:'合言葉が Apps Script の NESTBOOK_KEY と一致しません。',
@@ -711,16 +742,16 @@ const SYNC_ERR = {
   server:'Apps Script の中でエラーが起きました。しばらくすると自動で送り直します。'
 };
 const syncErrText = c => SYNC_ERR[c] || SYNC_ERR.server;
-function connect(cfg){
+function connect(cfg, carry){
   if (store && store.stop) store.stop();
   S.colonies = new Map(); S.entries = new Map(); S.loaded = {colonies:false, entries:false};
   store = makeSheet(cfg, st => {
     const bad = s => s.state === 'error' || s.state === 'offline';
     const prev = S.sync;
     S.sync = st; renderSync();
-    const changed = bad(prev) !== bad(st) || prev.error !== st.error || (bad(st) && prev.pending !== st.pending);
+    const changed = bad(prev) !== bad(st) || prev.error !== st.error || (prev.storage || 'ok') !== st.storage || (st.storage === 'none' && prev.pending !== st.pending) || (bad(st) && prev.pending !== st.pending);
     if (changed || (S.view === 'settings' && (prev.state !== st.state || prev.pending !== st.pending))) renderAll();
-  });
+  }, carry);
   S.mode = 'sheet';
   for (const col of ['colonies', 'entries']) {
     store.sub(col, rows => {
@@ -731,6 +762,7 @@ function connect(cfg){
   }
   store.start();
 }
+window.addEventListener('beforeunload', ev => { if (S.sync.storage === 'none' && S.sync.pending) { ev.preventDefault(); ev.returnValue = ''; } });
 function init(){
   const cfg = lsGet(CFG_KEY, null);
   if (cfg && cfg.url && cfg.key) { S.setup.url = cfg.url; S.setup.key = cfg.key; connect(cfg); }
@@ -794,6 +826,7 @@ const canWrite = () => S.mode === 'sheet';
 
 /* ---------- toasts ---------- */
 function toast(msg, kind, undo){
+  if (kind !== 'error' && S.sync.storage === 'none' && S.sync.pending) return;  // 「保存しました」 must not cover the warning that it was not
   const st = $('#toasts');
   const t = document.createElement('div');
   t.className = 'toast' + (kind === 'error' ? ' error' : '');
@@ -916,6 +949,9 @@ function fitPreview(){
   const w = $('.preview-wrap'), p = $('.preview-paper');
   if (!w || !p) return;
   p.style.zoom = '';
+  const mm = p.offsetWidth / (p.classList.contains('note') ? 174 : 210);
+  S.pages = Math.max(1, Math.ceil((p.offsetHeight - 24 * mm) / (273 * mm)));
+  const pc = $('#page-count'); if (pc) pc.textContent = `約${S.pages}ページ（${S.ex.paper === 'a4' ? 'A4' : 'ノート貼付用'}）`;
   const avail = w.clientWidth - 24, need = p.offsetWidth;
   if (need > avail && avail > 0) p.style.zoom = (avail / need).toFixed(3);
 }
@@ -939,9 +975,15 @@ async function checkVersion(){
   } catch {}
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkVersion(); });
-function modeNotice(){ return versionNotice() + modeNotice0(); }
+function modeNotice(){ return versionNotice() + storageNotice() + modeNotice0(); }
+function storageNotice(){
+  if (S.mode !== 'sheet' || !S.sync.storage || S.sync.storage === 'ok') return '';
+  if (S.sync.storage === 'none' && S.sync.pending) return `<div class="notice error" role="alert"><span><b>未送信の記録${S.sync.pending}件を、この端末に保存できていません。</b>「同期済み」と表示されるまで、このページを閉じないでください。ブラウザの保存領域がいっぱいか、保存が禁止されています。</span></div>`;
+  return `<div class="notice warning"><span>ブラウザの保存領域がいっぱいで、この端末の控えを更新できません。スプレッドシートに送った記録は残っていますが、圏外で開くと最新の記録が表示されないことがあります。</span></div>`;
+}
 function modeNotice0(){
   if (S.mode !== 'sheet') return `<div class="notice warning"><span>記録の保存先（Googleスプレッドシート）がまだ設定されていません。</span><button class="button small secondary" data-action="nav" data-view="settings">設定を開く</button></div>`;
+  if (S.sync.storage === 'none' && S.sync.pending) return '';  // storageNotice says what to do; "kept on this device" would be untrue
   if (S.sync.state === 'error') return `<div class="notice warning"><span>スプレッドシートと同期できません。${h(syncErrText(S.sync.error))}記録はこの端末に控えてあり、つながると送ります。</span><button class="button small secondary" data-action="nav" data-view="settings">設定を開く</button></div>`;
   if (S.sync.state === 'offline' && S.sync.pending) return `<div class="notice warning"><span>スプレッドシートに接続できないため、${S.sync.pending}件をこの端末に控えています。つながると自動で送ります。</span></div>`;
   return '';
@@ -953,6 +995,8 @@ function sampleNotice(){
 }
 
 /* ---------- rows ---------- */
+const codesShort = (ids, max = 6) => ids.length > max ? `${ids.slice(0, max - 2).map(codeOf).join('・')} ほか${ids.length - max + 2}件` : ids.map(codeOf).join('・');
+const codesCount = ids => ids.length > 3 ? `${ids.length}コロニー` : ids.map(codeOf).join('・');
 function periodText(e, cid){
   if (!e.period) return '';
   const end = cid ? endFor(e, cid) : (isOpen(e) ? null : lastEnd(e));
@@ -962,7 +1006,7 @@ function entryRow(e, opts = {}){
   const sum = summary(e);
   const title = sum || e.text || TYPES[e.type].label;
   const sub = sum ? e.text : '';
-  const cols = opts.cid ? '' : (e.colonies.length ? e.colonies.map(codeOf).map(h).join('・') : '全体');
+  const cols = opts.cid ? '' : (e.colonies.length ? h(codesShort(e.colonies)) : '全体');
   const period = periodText(e, opts.cid);
   return `<article class="item-row" data-action="entry" data-id="${h(e.id)}">
     <div class="item-topline"><span class="badge">${TYPES[e.type].label}</span>${opts.date ? `<span>${fmtYMD(e.date)}（${dow(e.date)}）</span>` : ''}${cols ? `<span>${cols}</span>` : ''}</div>
@@ -1196,20 +1240,25 @@ function exRange(){
     default: return [ex.from, ex.to];
   }
 }
-function rowContent(e){
+function rowContent(e, cid){
   const sum = summary(e), txt = (e.text || '').replace(/\s+/g, ' ').trim();
   const s = sum && txt ? `${sum} — ${txt}` : (sum || txt);
-  return S.ex.detail === 'sum' ? trunc(s, 80) : s;
+  const en = !e.period ? '' : cid ? endFor(e, cid) : (isOpen(e) ? null : lastEnd(e));
+  const per = e.period ? `（${fmtYMD(e.date)} → ${en ? fmtYMD(en) : '継続中'}）` : '';
+  return (S.ex.detail === 'sum' ? trunc(s, 80) : s) + per;
 }
+const reachEnd = (e, cid) => !e.period ? e.date : cid ? endFor(e, cid) : (isOpen(e) ? null : lastEnd(e));
+// Colony IDs run across the full width: in a narrow column a long list becomes a tall strip that leaves the paper.
+const codesHtml = codes => (codes.length > 3 ? `<span>${codes.length}コロニー：</span>` : '') + codes.map((c, i) => `<span>${h(c)}${i < codes.length - 1 ? ',' : ''}</span>`).join('');
 function condTable(rows){
   if (!rows.length) return '';
   const withCodes = rows[0].codes !== undefined;
-  return `<table><thead><tr><th>期間</th>${withCodes ? '<th>コロニー</th>' : ''}<th>場所</th><th>温度</th><th>明暗・湿度</th></tr></thead><tbody>${rows.map(r => {
+  return `<table><colgroup><col class="p"><col><col><col></colgroup><thead><tr><th>期間</th><th>場所</th><th>温度</th><th>明暗・湿度</th></tr></thead>${rows.map(r => {
     const c = r.e.cond || {};
     const extra = [c.light, c.humid ? '湿度 ' + c.humid : ''].filter(Boolean).join(' / ');
     const note = S.ex.detail === 'full' && r.e.text ? `<div class="x">${h(r.e.text)}</div>` : '';
-    return `<tr><td class="d">${fmtYMD(r.s)} → ${r.en ? fmtYMD(r.en) : '継続中'}</td>${withCodes ? `<td class="c">${h(r.codes)}</td>` : ''}<td>${h(c.place || '—')}</td><td>${h(tempText(c.temp) || '—')}</td><td>${h(extra || '—')}${note}</td></tr>`;
-  }).join('')}</tbody></table>`;
+    return `<tbody class="g"><tr class="${withCodes ? 'two' : ''}"><td class="d">${fmtYMD(r.s)} → ${r.en ? fmtYMD(r.en) : '継続中'}</td><td>${h(c.place || '—')}</td><td>${h(tempText(c.temp) || '—')}</td><td>${h(extra || '—')}${note}</td></tr>${withCodes ? `<tr><td colspan="4" class="cl">${codesHtml(r.codes)}</td></tr>` : ''}</tbody>`;
+  }).join('')}</table>`;
 }
 function buildReport(){
   const ex = S.ex, [from, to] = exRange(), types = ex.types, all = [...S.entries.values()];
@@ -1233,12 +1282,12 @@ function buildReport(){
         conds.forEach(r => { count(condText(r.e.cond)); text += `  [条件] ${fmtYMD(r.s)}→${r.en ? fmtYMD(r.en) : '継続中'} ${condText(r.e.cond)}\n`; });
         rowsN += 2;
       }
-      const ev = all.filter(e => e.type !== 'cond' && types.includes(e.type) && e.colonies.includes(c.id) && overlaps(e.date, e.date, from, to)).sort((a, b) => a.date.localeCompare(b.date) || (a.createdAt || 0) - (b.createdAt || 0));
+      const ev = all.filter(e => e.type !== 'cond' && types.includes(e.type) && e.colonies.includes(c.id) && overlaps(e.date, reachEnd(e, c.id), from, to)).sort((a, b) => a.date.localeCompare(b.date) || (a.createdAt || 0) - (b.createdAt || 0));
       if (ev.length) {
-        html += `<h3>記録</h3><table><thead><tr><th>日付</th><th>種別</th><th>内容</th></tr></thead><tbody>`;
+        html += `<h3>記録</h3><table><colgroup><col class="dt"><col class="ty"><col></colgroup><thead><tr><th>日付</th><th>種別</th><th>内容</th></tr></thead><tbody>`;
         let prev = '';
         for (const e of ev) {
-          const s = rowContent(e);
+          const s = rowContent(e, c.id);
           html += `<tr class="${e.date === prev ? 'cont' : ''}"><td class="d">${fmtYMD(e.date)}</td><td class="t"><span class="tg">${TYPES[e.type].label}</span></td><td>${h(s)}</td></tr>`;
           text += `  ${fmtYMD(e.date)} [${TYPES[e.type].label}] ${s}\n`;
           prev = e.date; count(s);
@@ -1250,7 +1299,7 @@ function buildReport(){
   } else {
     const sel = ex.colonies, inSel = e => !sel.length || e.colonies.some(c => sel.includes(c));
     const title = from === to && from ? `${fmtYMD(from)}（${dow(from)}）の記録` : `記録 ${rangeLabel}`;
-    html += `<h1>${title}</h1><div class="rmeta">${sel.length ? sel.map(codeOf).map(h).join('、') : '全コロニー'}</div>`;
+    html += `<h1>${title}</h1><div class="rmeta">${sel.length ? codesHtml(sel.map(codeOf)) : '全コロニー'}</div>`;
     text += `${title}\n`;
     if (types.includes('cond')) {
       const groups = [];
@@ -1258,21 +1307,21 @@ function buildReport(){
         const byEnd = new Map();
         const cids = e.colonies.length ? e.colonies.filter(c => !sel.length || sel.includes(c)) : [null];
         for (const c of cids) { const en = c ? endFor(e, c) : e.end; if (!overlaps(e.date, en, from, to)) continue; const k = en || ''; if (!byEnd.has(k)) byEnd.set(k, []); byEnd.get(k).push(c ? codeOf(c) : '全体'); }
-        for (const [k, codes] of byEnd) groups.push({e, s:e.date, en:k || null, codes:codes.join(', ')});
+        for (const [k, codes] of byEnd) groups.push({e, s:e.date, en:k || null, codes});
       }
       if (groups.length) {
         html += `<h3>この期間の飼育条件</h3>` + condTable(groups);
-        groups.forEach(r => { count(r.codes + condText(r.e.cond)); text += `[条件] ${r.codes} ${fmtYMD(r.s)}→${r.en ? fmtYMD(r.en) : '継続中'} ${condText(r.e.cond)}\n`; });
+        groups.forEach(r => { count(r.codes.join(', ') + condText(r.e.cond)); text += `[条件] ${r.codes.join(', ')} ${fmtYMD(r.s)}→${r.en ? fmtYMD(r.en) : '継続中'} ${condText(r.e.cond)}\n`; });
         rowsN += 2;
       }
     }
-    const ev = all.filter(e => e.type !== 'cond' && types.includes(e.type) && inSel(e) && overlaps(e.date, e.date, from, to)).sort((a, b) => a.date.localeCompare(b.date) || (a.createdAt || 0) - (b.createdAt || 0));
+    const ev = all.filter(e => e.type !== 'cond' && types.includes(e.type) && inSel(e) && overlaps(e.date, reachEnd(e), from, to)).sort((a, b) => a.date.localeCompare(b.date) || (a.createdAt || 0) - (b.createdAt || 0));
     if (ev.length) {
-      html += `<h3>記録</h3><table><thead><tr><th>日付</th><th>コロニー</th><th>種別</th><th>内容</th></tr></thead><tbody>`;
+      html += `<h3>記録</h3><table><colgroup><col class="dt"><col class="ty"><col></colgroup><thead><tr><th>日付</th><th>種別</th><th>内容・コロニー</th></tr></thead><tbody>`;
       let prev = '';
       for (const e of ev) {
         const s = rowContent(e), codes = e.colonies.length ? e.colonies.map(codeOf).join(', ') : '全体';
-        html += `<tr class="${e.date === prev ? 'cont' : ''}"><td class="d">${fmtYMD(e.date)}</td><td class="c">${h(codes)}</td><td class="t"><span class="tg">${TYPES[e.type].label}</span></td><td>${h(s)}</td></tr>`;
+        html += `<tr class="${e.date === prev ? 'cont' : ''}"><td class="d">${fmtYMD(e.date)}</td><td class="t"><span class="tg">${TYPES[e.type].label}</span></td><td>${h(s)}<div class="cl">${codesHtml(e.colonies.length ? e.colonies.map(codeOf) : ['全体'])}</div></td></tr>`;
         text += `${fmtYMD(e.date)} ${codes} [${TYPES[e.type].label}] ${s}\n`;
         prev = e.date; count(s + codes);
       }
@@ -1288,9 +1337,10 @@ function reportDoc(r){
   const w = S.ex.paper === 'a4' ? '186mm' : '150mm';
   return `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nestbook 記録 ${today()}</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap">
-<style>@page{size:A4;margin:12mm}body{margin:0;background:#e6e6e6}.sheet{background:#fff;width:${w};margin:16px auto;padding:10mm;box-shadow:0 1px 6px rgba(0,0,0,.15)}.bar{max-width:${w};margin:16px auto 0;font:14px "Hiragino Sans","Noto Sans JP",sans-serif;display:flex;gap:12px;align-items:center}.bar button{font:inherit;font-weight:700;min-height:40px;padding:0 16px;border:1px solid #8c4d0a;background:#8c4d0a;color:#fff;cursor:pointer}
-@media print{body{background:#fff}.bar{display:none}.sheet{margin:0;box-shadow:none;padding:0}}
-${css}</style></head><body><div class="bar"><button onclick="window.print()">印刷</button><span>${S.ex.paper === 'a4' ? 'A4' : 'ノート貼付用（幅150mm）'}・約${r.pages}ページ</span></div><div class="sheet rp">${r.html}</div></body></html>`;
+<style>@page{size:A4;margin:12mm}html{-webkit-text-size-adjust:100%}body{margin:0;background:#e6e6e6}.sheet{box-sizing:border-box;background:#fff;width:calc(${w} + 24mm);max-width:100%;margin:16px auto;padding:12mm;box-shadow:0 1px 6px rgba(0,0,0,.15)}.bar{max-width:${w};margin:16px auto 0;font:14px "Hiragino Sans","Noto Sans JP",sans-serif;display:flex;gap:12px;align-items:center}.bar button{font:inherit;font-weight:700;min-height:40px;padding:0 16px;border:1px solid #8c4d0a;background:#8c4d0a;color:#fff;cursor:pointer}
+@media(max-width:700px){.sheet{padding:6mm 4mm}.bar{padding:0 12px}}
+@media print{body{background:#fff}.bar{display:none}.sheet{margin:0;box-shadow:none;padding:0;width:${S.ex.paper === 'a4' ? 'auto' : w}}}
+${css}</style></head><body><div class="bar"><button onclick="window.print()">印刷</button><span>${S.ex.paper === 'a4' ? 'A4' : 'ノート貼付用（幅150mm）'}・約${S.pages || r.pages}ページ</span></div><div class="sheet rp">${r.html}</div></body></html>`;
 }
 
 /* ---------- view: export ---------- */
@@ -1312,7 +1362,7 @@ function viewExport(){
     <div class="group"><span class="field-caption">内容</span><div class="segmented"><button data-action="ex-detail" data-v="sum" aria-pressed="${ex.detail === 'sum'}">1行に要約</button><button data-action="ex-detail" data-v="full" aria-pressed="${ex.detail === 'full'}">全文</button></div></div></div>
     <p class="micro" style="margin:0">飼育条件は日ごとに書かず、期間を1行にまとめて出力します。</p>
   </section>
-  <div data-region="preview"><div class="section-head no-print"><h2 style="font-size:var(--text-lg)">プレビュー</h2><span class="micro" style="margin:0">約${r.pages}ページ（${ex.paper === 'a4' ? 'A4' : 'ノート貼付用'}）</span></div>
+  <div data-region="preview"><div class="section-head no-print"><h2 style="font-size:var(--text-lg)">プレビュー</h2><span class="micro" id="page-count" style="margin:0">約${r.pages}ページ（${ex.paper === 'a4' ? 'A4' : 'ノート貼付用'}）</span></div>
   <div class="preview-wrap"><div class="preview-paper rp ${ex.paper === 'note' ? 'note' : ''}">${r.html}</div></div></div>
   <div class="actions no-print" style="margin-top:14px"><button class="button" data-action="print">印刷</button><button class="button secondary" data-action="save-report">${ICON.down}HTMLファイルで保存</button><button class="button secondary" data-action="copy-report">文字としてコピー</button></div>
   <p class="micro no-print">「印刷」でプレビューの内容だけを印刷します。PDFにするときは、印刷画面の送信先で「PDFに保存」を選んでください。</p>
@@ -1335,14 +1385,20 @@ function viewSettings(){
   else if (s.state === 'error' || s.state === 'offline') status = ['warn', syncErrText(s.error)];
   else status = ['', 'スプレッドシートに接続しています。'];
   const fileProto = location.protocol === 'file:';
-  return `${versionNotice()}<div class="page-heading"><h1>設定</h1></div>
-  <section class="panel" style="border-top:0;padding-top:0">
+  const intro = connected || st.fromLink ? '' : `<section class="panel" style="border-top:0;padding-top:0">
+    <h2>はじめて使う方へ</h2>
+    <p>アリの飼育コロニーを記録するアプリです。記録は、あなた自身のGoogleスプレッドシートに保存されます。最初に一度だけ、パソコンで保存先を作ります（15分ほど）。</p>
+    <div class="actions"><a class="button" href="${REPO_URL}/blob/main/SETUP.md" target="_blank" rel="noopener">設定手順を開く</a></div>
+  </section>`;
+  return `${versionNotice()}${storageNotice()}<div class="page-heading"><h1>設定</h1></div>
+  ${intro}<section class="panel" ${intro ? '' : 'style="border-top:0;padding-top:0"'}>
     <h2>保存先（Googleスプレッドシート）</h2>
     <div data-region="status"><p class="status-line ${status[0]}">${h(status[1])}</p></div>
     ${st.fromLink ? `<div class="notice"><span>リンクから接続先を読み込みました。内容を確かめて「接続を確かめて保存」を押してください。</span></div>` : ''}
     <label class="field stack">ウェブアプリのURL<span class="field-hint">Apps Script をデプロイしたときに表示される、…/exec で終わるURL</span><input type="url" id="s-url" value="${h(st.url)}" data-input="s-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false"></label>
     <label class="field stack">合言葉<span class="field-hint">Code.gs の NESTBOOK_KEY に書いたもの</span><span class="key-line"><input type="${st.show ? 'text' : 'password'}" id="s-key" value="${h(st.key)}" data-input="s-key" autocomplete="off" spellcheck="false"><button class="button secondary" data-action="s-show" aria-pressed="${st.show}">${st.show ? '隠す' : '表示'}</button></span></label>
     ${st.msg ? `<p class="${st.msgKind === 'error' ? 'field-error' : 'micro'}" role="status" style="margin:-4px 0 12px">${h(st.msg)}</p>` : ''}
+    ${st.ask ? `<div class="notice warning" role="alert"><span><b>未送信の記録が${st.ask.n}件あります。</b>同じスプレッドシートのURLが変わっただけなら「新しいURLに送る」を選んでください。「送らずに変える」を選ぶと、この${st.ask.n}件は失われます。</span><span class="actions"><button class="button small" data-action="s-send">新しいURLに送る</button><button class="button small danger" data-action="s-drop">送らずに変える</button><button class="button small secondary" data-action="s-keep">変えない</button></span></div>` : ''}
     <div class="actions"><button class="button" data-action="s-save" ${st.checking ? 'disabled aria-busy="true"' : ''}>${st.checking ? '確かめています…' : '接続を確かめて保存'}</button>${connected ? `<button class="button secondary" data-action="s-sync">今すぐ同期</button>` : ''}</div>
     <div data-region="pending">${connected ? `<p class="micro">この端末で未送信の記録：${s.pending}件。記録はこの端末にも控えてあるので、圏外でも書けます。つながると自動で送ります。</p>` : ''}</div>
   </section>
@@ -1365,9 +1421,10 @@ function viewSettings(){
     <p class="micro" style="margin:0 0 10px">この端末に保存した接続先と記録の控えを消します。スプレッドシートの記録はそのまま残ります。${s.pending ? `未送信の${s.pending}件は失われます。` : ''}</p>
     <button class="button small danger ${st.armDisconnect ? 'armed' : ''}" data-action="s-disconnect">${st.armDisconnect ? 'もう一度押すと解除します' : '接続を解除'}</button>
   </section>` : ''}
-  <p class="micro" style="margin-top:24px">Nestbook 版 ${APP_VERSION}</p>`;
+  <div class="about" style="margin-top:24px"><p class="micro">Nestbook 版 ${APP_VERSION}　<a href="${REPO_URL}" target="_blank" rel="noopener">使い方と配布元</a>　<a href="${REPO_URL}/issues" target="_blank" rel="noopener">不具合の報告</a></p>
+  <p class="micro">無保証のフリーソフトです（MITライセンス）。記録が消えたときなどの損害に、作者は責任を負いません。大事な記録は「出力」からバックアップしてください。</p></div>`;
 }
-async function saveSettings(){
+async function saveSettings(choice){
   const st = S.setup;
   const url = st.url.trim(), key = st.key.trim();
   if (!/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(url) && !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(url)) { st.msg = 'URLは https://script.google.com/macros/s/…/exec の形で入れてください。'; st.msgKind = 'error'; renderAll(); return; }
@@ -1375,10 +1432,13 @@ async function saveSettings(){
   st.checking = true; st.msg = ''; renderAll();
   try {
     await callScript({url, key}, {action:'ping'});
+    const now = lsGet(CFG_KEY, null), unsent = S.mode === 'sheet' && store && now && now.url !== url ? store.unsent() : [];
+    if (unsent.length && !choice) { st.checking = false; st.ask = {n:unsent.length}; renderAll(); return; }
+    st.ask = null;
     lsSet(CFG_KEY, {url, key});
     st.url = url; st.key = key; st.checking = false; st.fromLink = false; st.link = '';
     st.msg = '接続できました。記録はこのスプレッドシートに保存されます。'; st.msgKind = '';
-    connect({url, key});
+    connect({url, key}, choice === 'send' ? unsent : undefined);
     toast('保存先のスプレッドシートに接続しました。');
   } catch (e) {
     st.checking = false; st.msg = '接続できませんでした。' + syncErrText(e.code); st.msgKind = 'error';
@@ -1624,7 +1684,18 @@ function sheetPick(){
   return {title:'コロニーを選ぶ', close:'pk-cancel', body:tools + (body || `<p class="empty-state">${p.q ? '検索語に合うコロニーはありません。' : 'コロニーはありません。'}</p>`),
     foot:`<button class="button" data-action="pk-done">${p.sel.length}件を選んで戻る</button><button class="button secondary" data-action="pk-cancel">やめる</button>`};
 }
+// What a form held when it was opened, to tell whether anything was typed before it was closed.
+const formStart = new WeakMap();
+const formText = o => { const {error, armDelete, ...rest} = o; return JSON.stringify(rest); };
+const isDirty = o => !!o && formStart.has(o) && formStart.get(o) !== formText(o);
+function dismissSheet(mode){
+  const kind = sheetKind, f = F, g = G;
+  closeSheet(mode);
+  if ((kind === 'entry' && isDirty(f)) || (kind === 'colony' && (isDirty(g) || g?.returnToEntry && isDirty(f))))
+    toast('入力中の内容を保存せずに閉じました。', null, () => { if (sheetKind) return; F = f; G = g; openSheet(kind); });
+}
 function openSheet(kind){
+  for (const o of [F, G]) if (o && !formStart.has(o)) formStart.set(o, formText(o));
   if (!sheetKind) { try { history.pushState({nbDrawer:1}, '', location.href); } catch {} }
   sheetKind = kind; renderSheet(true);
 }
@@ -1640,7 +1711,7 @@ window.addEventListener('popstate', () => {
   if (skipPop) { skipPop = false; return; }
   if (DP.key) dpClose();
   if (sheetKind === 'pick' && PK && PK.from === 'entry') { pkLeave(false); return; }  // Back from the picker returns to the record form
-  if (sheetKind) closeSheet('pop');
+  if (sheetKind) dismissSheet('pop');
 });
 window.addEventListener('resize', () => { if (!DP.key) return; if (DP.kind === 'wheel') dpPlace($('#dp .dp')); else dpRender(); });
 function renderSheet(first){
@@ -1824,8 +1895,8 @@ async function saveEntry(){
     const u = clone(c); u.status = 'ended'; u.endDate = f.date; u.endReason = `${e.pres.method || '保存'}（全個体）`; u.updatedAt = Date.now();
     if (await put('colonies', u)) ended.push(c.code);
   }
-  const who = e.colonies.length ? e.colonies.map(codeOf).join('・') : '全体';
-  toast(`${who}の${TYPES[e.type].label}を${editing ? '更新' : '保存'}しました（${fmtYMD(e.date)}）。` + (prev.length ? `それまでの飼育条件${prev.length}件をこの日で終了しました。` : '') + (ended.length ? `${ended.join('・')}を終了にしました。` : ''));
+  const who = e.colonies.length ? codesCount(e.colonies) : '全体';
+  toast(`${who}の${TYPES[e.type].label}を${editing ? '更新' : '保存'}しました（${fmtYMD(e.date)}）。` + (prev.length ? `それまでの飼育条件${prev.length}件をこの日で終了しました。` : '') + (ended.length ? `${ended.length > 3 ? ended.length + 'コロニー' : ended.join('・')}を終了にしました。` : ''));
 }
 
 /* colony form */
@@ -1938,8 +2009,9 @@ function csvData(){
 }
 async function doImport(){
   const d = S.importData; S.importData = null; renderAll();
-  for (const c of d.colonies) await put('colonies', c);
-  for (const e of d.entries) await put('entries', e);
+  const row = (col, o) => { const {id, ...body} = o; return [col, id, body]; };
+  store.setMany([...d.colonies.map(c => row('colonies', c)), ...d.entries.map(e => row('entries', e))]);
+  if (S.sync.storage === 'none') { writeError(); return; }
   toast(`コロニー${d.colonies.length}件・記録${d.entries.length}件を読み込みました。`);
 }
 
@@ -1956,7 +2028,7 @@ const A = {
   nav: el => { closeSheet('nav'); go(el.dataset.view); },
   add: () => { if (!canWrite()) return; F = blankForm(); if (S.view === 'colony' && colonyOf(S.colonyId) && colonyOf(S.colonyId).status !== 'ended') F.colonies = [S.colonyId]; openSheet('entry'); },
   'add-colony-entry': el => { F = blankForm(); F.colonies = [el.dataset.id]; openSheet('entry'); },
-  close: () => closeSheet(),
+  close: () => dismissSheet(),
   'new-colony': () => { G = blankColony(); openSheet('colony'); },
   'new-colony-inline': () => { G = blankColony(); G.returnToEntry = true; openSheet('colony'); },
   'back-to-entry': () => { G = null; openSheet('entry'); },
@@ -2103,6 +2175,9 @@ const A = {
   reload: () => { location.replace(location.pathname + '?v=' + encodeURIComponent(S.newVersion || Date.now()) + location.hash); },
   's-show': () => { S.setup.show = !S.setup.show; renderAll(); },
   's-save': () => saveSettings(),
+  's-send': () => saveSettings('send'),
+  's-drop': () => saveSettings('drop'),
+  's-keep': () => { const c = lsGet(CFG_KEY, null), st = S.setup; st.ask = null; st.msg = ''; st.fromLink = false; if (c) { st.url = c.url; st.key = c.key; } renderAll(); toast('保存先は変えていません。'); },
   's-sync': () => { if (store) { store.flush(); store.pull(); toast('スプレッドシートと同期しています。'); } },
   's-link': () => {
     const cfg = lsGet(CFG_KEY, null); if (!cfg) return;
@@ -2167,7 +2242,7 @@ document.addEventListener('input', ev => {
     case 'exf': S.ex.from = el.value; renderAll(); break;
     case 'ext': S.ex.to = el.value; renderAll(); break;
     case 'fdate': S.f.date = el.value; renderAll(); break;
-    case 's-url': S.setup.url = el.value; break;
+    case 's-url': S.setup.url = el.value; if (S.setup.ask) { S.setup.ask = null; renderAll(); } break;
     case 's-key': S.setup.key = el.value; break;
   }
 });
@@ -2215,7 +2290,7 @@ document.addEventListener('keydown', ev => {
   const open = [...document.querySelectorAll('details.msel[open]')];
   if (open.length) { open.forEach(d => { d.open = false; }); return; }
   if (sheetKind === 'pick') { pkLeave(false); return; }
-  if (sheetKind) closeSheet();
+  if (sheetKind) dismissSheet();
   else if (S.view === 'colonies' && S.csel) { S.csel = null; renderAll(); }
 });
 
