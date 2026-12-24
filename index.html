@@ -310,6 +310,8 @@ h1{overflow-wrap:anywhere}
 .pick-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
 .recent-row{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:var(--text-xs);color:var(--muted);overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .recent-row > span{flex:none}
+.same-place{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.same-place .button{white-space:normal;overflow-wrap:anywhere;text-align:left;justify-content:flex-start}
 .recent-row button{flex:none;display:inline-flex;align-items:baseline;min-height:26px;padding:0 7px;border:1px dashed var(--control-line);background:none;color:var(--ink);font-size:var(--text-xs);white-space:nowrap}
 .recent-row button small{color:var(--muted);font-style:italic;margin-left:4px;max-width:7.5em;overflow:hidden;text-overflow:ellipsis}
 .colony-row[aria-pressed=true]{background:var(--selected)}
@@ -512,7 +514,7 @@ input.date-in.bare{border:0;min-height:38px;width:10.5em;padding:0 6px;backgroun
 (() => {
 'use strict';
 /* ---------- constants ---------- */
-const APP_VERSION = '2026-12-23';
+const APP_VERSION = '2026-12-24';
 const REPO_URL = 'https://github.com/formica-kk/nestbook';  // 自分用に改造して公開するときは、ここを自分のリポジトリに変える
 const TYPES = {
   care:{label:'飼育', mark:'飼'},
@@ -1068,9 +1070,10 @@ function viewLog(){
 }
 
 /* ---------- view: colonies ---------- */
+const colonyText = (c, now) => [c.code, c.species, c.origin?.place, c.origin?.by, ...(now?.get(c.id) || [])].filter(Boolean).join(' ').toLowerCase();
 function coloniesShown(){
-  const q = S.cf.q.trim().toLowerCase();
-  return sortColonies([...S.colonies.values()].filter(c => (S.cf.tab === 'all' || (S.cf.tab === 'ended') === (c.status === 'ended')) && (!q || (c.code + ' ' + c.species + ' ' + (c.origin?.place || '') + ' ' + (c.origin?.by || '')).toLowerCase().includes(q))));
+  const q = S.cf.q.trim().toLowerCase(), now = q ? colonyFacts().now : null;
+  return sortColonies([...S.colonies.values()].filter(c => (S.cf.tab === 'all' || (S.cf.tab === 'ended') === (c.status === 'ended')) && (!q || colonyText(c, now).includes(q))));
 }
 function viewColonies(){
   const all = [...S.colonies.values()];
@@ -1080,7 +1083,7 @@ function viewColonies(){
   if (!ready()) return head + loadingBlock();
   const q = S.cf.q.trim().toLowerCase(), list = coloniesShown(), sel = S.csel, {now: nowMap, last: lastMap} = colonyFacts();
   const tools = `<div class="filter-bar"><div class="search-line">
-    <label class="search-field">${ICON.search}<span class="visually-hidden">検索</span><input type="search" id="cq" placeholder="ID・種名・採集地・入手元を検索" value="${h(S.cf.q)}" data-input="cq" autocomplete="off"><button type="button" class="search-clear" data-action="cqclear" aria-label="検索語を消す" ${S.cf.q ? '' : 'hidden'}>×</button></label>
+    <label class="search-field">${ICON.search}<span class="visually-hidden">検索</span><input type="search" id="cq" placeholder="ID・種名・採集地・今の場所を検索" value="${h(S.cf.q)}" data-input="cq" autocomplete="off"><button type="button" class="search-clear" data-action="cqclear" aria-label="検索語を消す" ${S.cf.q ? '' : 'hidden'}>×</button></label>
     ${sortSelect()}
     <button class="button secondary" data-action="csel-mode" aria-pressed="${!!sel}">${sel ? '選ぶのをやめる' : '複数選んで記録・出力'}</button>
     </div>${sel && list.length ? `<div class="list-meta"><span>行を押して選びます</span><button class="text-button" data-action="csel-all">${list.every(c => sel.includes(c.id)) ? '表示中を外す' : `表示中の${list.length}件をすべて選ぶ`}</button></div>` : ''}</div>`;
@@ -1645,9 +1648,9 @@ function pkLeave(apply){
 }
 const spKey = c => spShort(c.species || '');
 function pkVisible(){
-  const q = PK.q.trim().toLowerCase();
+  const q = PK.q.trim().toLowerCase(), now = q ? colonyFacts().now : null;
   const list = sortColonies([...S.colonies.values()].filter(c => (PK.tab === 'all' || (PK.tab === 'ended') === (c.status === 'ended'))
-    && (!q || (c.code + ' ' + (c.species || '') + ' ' + (c.origin?.place || '') + ' ' + (c.origin?.by || '')).toLowerCase().includes(q))));
+    && (!q || colonyText(c, now).includes(q))));
   // by species: one block per species (Latin name), so a species is never split in two
   if (S.csort === 'species') list.sort((a, b) => (!spKey(a)) - (!spKey(b)) || spKey(a).localeCompare(spKey(b), 'ja') || (a.status === 'ended') - (b.status === 'ended') || (a.code || '').localeCompare(b.code || ''));
   return list;
@@ -1677,7 +1680,7 @@ function sheetPick(){
     body += `<button class="pk-row ${c.status === 'ended' ? 'ended' : ''}" data-action="pk-toggle" data-id="${h(c.id)}" aria-pressed="${p.sel.includes(c.id)}"><span class="ck"></span><span class="pk-id">${h(c.code)}</span><span class="pk-last">${last.get(c.id) ? '最終 ' + fmtShort(last.get(c.id)) : ''}</span><span class="pk-sp"><i>${h(c.species || '種名なし')}</i>${sub ? '・' + h(sub) : ''}</span></button>`;
   }
   const tools = `<div class="pk-tools">
-    <div class="search-line"><label class="search-field">${ICON.search}<span class="visually-hidden">検索</span><input type="search" id="pkq" placeholder="ID・種名・採集地で絞り込み" value="${h(p.q)}" data-input="pkq" autocomplete="off"><button type="button" class="search-clear" data-action="pkqclear" aria-label="検索語を消す" ${p.q ? '' : 'hidden'}>×</button></label>${sortSelect()}</div>
+    <div class="search-line"><label class="search-field">${ICON.search}<span class="visually-hidden">検索</span><input type="search" id="pkq" placeholder="ID・種名・採集地・今の場所" value="${h(p.q)}" data-input="pkq" autocomplete="off"><button type="button" class="search-clear" data-action="pkqclear" aria-label="検索語を消す" ${p.q ? '' : 'hidden'}>×</button></label>${sortSelect()}</div>
     <div class="segmented">${[['active', '飼育中', nA], ['all', 'すべて', all.length], ['ended', '終了', all.length - nA]].map(([v, l, n]) => `<button data-action="pk-tab" data-v="${v}" aria-pressed="${p.tab === v}">${l} ${n}</button>`).join('')}</div>
     <div class="bulk"><span>${p.sel.length}件選択中${hidden ? `（うち${hidden}件は表示外）` : ''}</span>${list.length ? `<button class="text-button" data-action="pk-all">${allShownOn ? '表示中を外す' : `表示中の${list.length}件をすべて選ぶ`}</button>` : ''}${p.sel.length ? '<button class="text-button" data-action="pk-none">選択をすべて解除</button>' : ''}</div>
   </div>`;
@@ -1768,10 +1771,35 @@ function cycleLight(steps){
   return L + D ? `${L}L${D}D` : '';
 }
 function stepTotalText(steps){ const t = steps.reduce((a, s) => a + (parseFloat(s.h) || 0), 0); return `合計${t}時間${t !== 24 ? '（24時間になっていません）' : ''}`; }
+// Colonies kept in the same place now, one group per place and temperature: two incubators may share a name.
+const placeKey = t => (t || '').normalize('NFKC').toLowerCase().replace(/\s+/g, '');
+function samePlaceGroups(){
+  const f = F;
+  if (!f || f.type !== 'cond' || f.editId || !isDate(f.date)) return [];
+  const groups = new Map();
+  for (const e of S.entries.values()) {
+    if (e.type !== 'cond' || e.date > f.date) continue;
+    const label = condShort(e.cond), key = placeKey(label);
+    if (!key) continue;
+    for (const c of e.colonies) {
+      const col = colonyOf(c);
+      if (!col || col.status === 'ended' || !isOpenFor(e, c)) continue;
+      if (!groups.has(key)) groups.set(key, {key, label, place:placeKey(e.cond?.place), ids:new Set()});
+      groups.get(key).ids.add(c);
+    }
+  }
+  const all = [...groups.values()], mine = all.filter(g => f.colonies.some(c => g.ids.has(c)));
+  const places = new Set((mine.length ? mine.map(g => g.place) : f.colonies.length ? [] : [placeKey(f.cond.place)]).filter(Boolean));
+  return all.filter(g => mine.includes(g) || places.has(g.place))
+    .map(g => ({key:g.key, label:g.label, same:mine.includes(g), rest:[...g.ids].filter(c => !f.colonies.includes(c))}))
+    .filter(g => g.rest.length).sort((a, b) => b.same - a.same || b.rest.length - a.rest.length);
+}
+const prevLabels = prev => { const m = new Map(); for (const e of prev) { const t = condShort(e.cond) || '条件', k = placeKey(t); m.set(k, [m.get(k)?.[0] || t, (m.get(k)?.[1] || 0) + 1]); } return [...m.values()].map(([t, n]) => n > 1 ? `${t}の記録${n}件` : t).join('、'); };
+const samePlaceHtml = () => { const gs = samePlaceGroups(); return gs.length ? `<div class="same-place">${gs.map(g => `<button type="button" class="button small secondary" data-action="same-place" data-k="${h(g.key)}">${h(`「${g.label}」の${g.same ? 'ほか' : ''}${g.rest.length}件${g.same ? 'も' : 'を'}選ぶ`)}</button>`).join('')}</div>` : ''; };
 function prevNoteHtml(){
   const f = F;
   const prev = f.type === 'cond' && !f.editId && f.colonies.length && isDate(f.date) ? openCondsFor(f.colonies, f.date, null) : [];
-  return prev.length ? `<div class="group"><label class="check"><input type="checkbox" id="f-close" data-input="closePrev" ${f.closePrev ? 'checked' : ''}>それまでの飼育条件（${h(prev.map(e => condShort(e.cond) || '条件').join('、'))}）をこの開始日で終了する</label></div>` : '';
+  return prev.length ? `<div class="group"><label class="check"><input type="checkbox" id="f-close" data-input="closePrev" ${f.closePrev ? 'checked' : ''}>それまでの飼育条件（${h(prevLabels(prev))}）をこの開始日で終了する</label></div>` : '';
 }
 // Update what depends on a field without rebuilding the drawer (rebuilding would close an open date picker or keyboard).
 function syncEntryForm(){
@@ -1783,6 +1811,7 @@ function syncEntryForm(){
   document.querySelectorAll('#layer .date-btn[data-key="entry.end"], #layer .date-btn[data-key^="end:"]').forEach(b => { b.dataset.min = f.date; });
   document.querySelectorAll('#layer input[data-date-key^="end:"]').forEach(i => { if (i.min !== f.date) i.min = f.date; });
   const ei = document.querySelector('#layer input[data-date-key="entry.end"]'); if (ei && ei.min !== f.date) ei.min = f.date;
+  const sp = $('#same-place'); if (sp) { const html = samePlaceHtml(); if (sp.innerHTML !== html) sp.innerHTML = html; }
   const pn = $('#prev-note'); if (pn) { const html = prevNoteHtml(); if (pn.innerHTML !== html) pn.innerHTML = html; }
   const tot = $('#step-total'); if (tot) tot.textContent = stepTotalText(f.cond.steps);
 }
@@ -1837,6 +1866,7 @@ function sheetEntry(){
       ${picked.length ? `<div class="sel-chips">${picked.slice(0, CHIPS).map(id => { const c = colonyOf(id); return `<span class="sel-chip"><b>${h(c.code)}</b><small>${h(spShort(c.species))}</small><button data-action="pick-col" data-id="${h(id)}" aria-label="${h(c.code)}を外す">×</button></span>`; }).join('')}${picked.length > CHIPS ? `<span class="sel-more">ほか${picked.length - CHIPS}件</span>` : ''}</div>` : ''}
       <div class="pick-row"><button class="button secondary" data-action="pk-open-entry">${picked.length ? `選び直す（${picked.length}件選択中）` : 'コロニーを選ぶ'}</button>${canWrite() ? '<button class="text-button" data-action="new-colony-inline">新しく登録</button>' : ''}</div>
       ${recent.length ? `<div class="recent-row"><span>最近：</span>${recent.map(c => `<button data-action="pick-col" data-id="${h(c.id)}">＋${h(c.code)}<small>${h(spShort(c.species))}</small></button>`).join('')}</div>` : ''}
+      <div id="same-place">${samePlaceHtml()}</div>
     </div>
     <div class="group"><span class="field-caption">${f.period ? '開始日' : '日付'}</span><div class="segmented tall">${quick.map(([d, l]) => `<button data-action="set-date" data-v="${d}" aria-pressed="${f.date === d}">${l}</button>`).join('')}${dateBtn('entry.date', f.date, {cls:quick.some(([d]) => d === f.date) ? '' : 'on'})}</div>
       <p class="micro" id="f-future" ${f.date > t0 ? '' : 'hidden'}>未来の日付になっています。</p></div>
@@ -1973,7 +2003,7 @@ function sheetDetail(){
     ${e.period ? `<div class="detail-decide"><span>${periodText(e)}</span>${canWrite() ? (isOpen(e) ? `<button class="row-button" data-action="end-cond" data-id="${h(e.id)}">${openCols.length > 1 ? `${openCols.length}件とも今日で終了` : '今日で終了'}</button>` : e.colonies.length > 1 ? '' : `<button class="row-button" data-action="reopen" data-id="${h(e.id)}">継続中に戻す</button>`) : ''}</div>${perCol}${endHint}` : ''}
     <section class="panel" style="margin-top:14px"><h2 style="font-size:var(--text-lg)">コロニー</h2>${e.colonies.length ? `<div class="actions">${e.colonies.map(id => `<button class="text-button" data-action="open-colony" data-id="${h(id)}">${h(codeOf(id))}${colonyOf(id)?.species ? '　' + h(spShort(colonyOf(id).species)) : ''}</button>`).join('')}</div>` : '<p class="micro" style="margin:0">全体へのメモ（コロニーを選んでいません）</p>'}</section>
     ${canWrite() ? `<div class="detail-actions"><button class="button" data-action="edit-entry">編集</button><button class="button secondary" data-action="copy-entry">${e.type === 'cond' && isOpen(e) ? 'ある日から条件を変える' : '内容を写して新しく記録'}</button></div>
-    ${e.type === 'cond' && isOpen(e) ? '<p class="micro">「ある日から条件を変える」は、この内容を写した新しい記録を開きます。温度などと開始日を直して保存すると、この記録はその開始日で終了します。</p>' : ''}
+    ${e.type === 'cond' && isOpen(e) ? '<p class="micro">「ある日から条件を変える」は、この内容を写した新しい記録を開きます。温度などと開始日を直して保存すると、この記録はその開始日で終了します。別々に記録した同じ場所のコロニーも、まとめて選べます。</p>' : ''}
     <section class="panel" style="margin-top:18px"><h2 style="font-size:var(--text-lg)">この記録を削除</h2><p class="micro" style="margin:0 0 10px">削除した記録は元に戻せません。</p><button class="button small danger ${armDel ? 'armed' : ''}" data-action="del-entry">${armDel ? 'もう一度押すと削除します' : 'この記録を削除'}</button></section>` : ''}
     <p class="micro">${e.updatedAt ? '最終更新 ' + new Date(e.updatedAt).toLocaleString('ja-JP') : ''}</p>`;
   return {title:'記録の詳細', body};
@@ -2074,6 +2104,7 @@ const A = {
   },
   'save-entry': () => saveEntry(),
   'set-type': el => { const k = el.dataset.v; if (F.type === k) return; F.type = k; if (!F.editId) { F.period = k === 'cond'; F.endMode = 'open'; } F.error = ''; renderSheet(); },
+  'same-place': el => { const g = samePlaceGroups().find(x => x.key === el.dataset.k); if (!g) return; F.colonies = [...F.colonies, ...g.rest]; F.error = ''; renderSheet(); },
   'pick-col': el => { toggleIn(F.colonies, el.dataset.id); F.error = ''; renderSheet(); },
   'pk-open-entry': () => pkOpen('entry', F.colonies),
   'pk-open-export': () => pkOpen('export', S.ex.colonies),
